@@ -24,5 +24,5 @@
 
 ## 三、最终拍板与退役记录
 
-- **已选定**：**`darriousliu/PiPixiv`**（独立 fork `<repo_root>/darriousliu-fork/PiPixiv`，暂不脱离上游关系）。
+- **已选定**：**`darriousliu/PiPixiv`**（单仓整并形态：根目录保留上游工程与 `upstream` 只读追踪，引擎收敛于 `engine/`）。
 - **已退役**：原临时 `apps/webui/index.html` 及 `src/pixall/server/app.py` 的 `/app` 静态挂载已彻底删除。

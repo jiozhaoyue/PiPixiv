@@ -124,33 +124,31 @@ def _engine_of(cfg: dict):
     return eng
 
 
-def create_app(
+def _build_app(
     cfg: dict,
     *,
-    bus: EventBus | None = None,
-    vault: TokenVault | None = None,
+    resolved_vault: TokenVault | None,
+    cors_origins: list[str],
+    auth_required: bool,
+    api_token: str,
+    engine: Any,
+    session_factory: Any,
+    event_bus: EventBus,
+    upstream_router: Any,
+    upstream_state: Any,
     discover_fn=None,
     runner: JobRunner | None = None,
     archive_dir: str = ".",
 ) -> FastAPI:
-    """应用工厂：Fail-Closed 校验保险库、CORS 与远程鉴权，挂载 /api/v1/* 与 /upstream/*。"""
-    resolved_vault = vault or vault_from_config(cfg)
-    resolved_vault.ensure_ready()
-    cors_origins = _validate_cors(cfg)
-    auth_required, api_token = _resolve_api_token(cfg)
-
-    engine = _engine_of(cfg)
-    session_factory = make_session_factory(engine)
-    event_bus = bus or EventBus()
-    upstream_router, upstream_state = build_upstream_router(cfg, session_factory)
-
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         try:
             yield
         finally:
-            await upstream_state.close()
-            engine.dispose()
+            if upstream_state is not None:
+                await upstream_state.close()
+            if engine is not None:
+                engine.dispose()
 
     app = FastAPI(title="PixAll", version=__version__, lifespan=lifespan)
     app.state.cfg = cfg
@@ -159,7 +157,11 @@ def create_app(
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.discover_fn = discover_fn
-    app.state.runner = runner or JobRunner(cfg, session_factory, event_bus, archive_dir=archive_dir)
+    app.state.runner = runner or (
+        JobRunner(cfg, session_factory, event_bus, archive_dir=archive_dir)
+        if session_factory is not None
+        else None
+    )
     app.state.upstream = upstream_state
     app.state.bg_tasks = set()
 
@@ -509,3 +511,57 @@ def create_app(
         )
 
     return app
+
+
+def create_app(
+    cfg: dict,
+    *,
+    bus: EventBus | None = None,
+    vault: TokenVault | None = None,
+    discover_fn=None,
+    runner: JobRunner | None = None,
+    archive_dir: str = ".",
+) -> FastAPI:
+    """应用工厂：Fail-Closed 校验保险库、CORS 与远程鉴权，挂载 /api/v1/* 与 /upstream/*。"""
+    resolved_vault = vault or vault_from_config(cfg)
+    resolved_vault.ensure_ready()
+    cors_origins = _validate_cors(cfg)
+    auth_required, api_token = _resolve_api_token(cfg)
+
+    engine = _engine_of(cfg)
+    session_factory = make_session_factory(engine)
+    event_bus = bus or EventBus()
+    upstream_router, upstream_state = build_upstream_router(cfg, session_factory)
+    return _build_app(
+        cfg,
+        resolved_vault=resolved_vault,
+        cors_origins=cors_origins,
+        auth_required=auth_required,
+        api_token=api_token,
+        engine=engine,
+        session_factory=session_factory,
+        event_bus=event_bus,
+        upstream_router=upstream_router,
+        upstream_state=upstream_state,
+        discover_fn=discover_fn,
+        runner=runner,
+        archive_dir=archive_dir,
+    )
+
+
+def build_openapi_schema(cfg: dict) -> dict[str, Any]:
+    """零 IO、零凭据静态导出 OpenAPI schema，不影响 create_app 的 Fail-Closed 校验。"""
+    upstream_router, upstream_state = build_upstream_router(cfg, None)
+    app = _build_app(
+        cfg,
+        resolved_vault=None,
+        cors_origins=[],
+        auth_required=False,
+        api_token="",
+        engine=None,
+        session_factory=None,
+        event_bus=EventBus(),
+        upstream_router=upstream_router,
+        upstream_state=upstream_state,
+    )
+    return app.openapi()

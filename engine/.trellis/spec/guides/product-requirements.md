@@ -63,7 +63,7 @@
 - 可选多端同步（自建或 WebDAV）：同步下载历史与规则，防跨端重复下载。
 
 ### 1.7 同构客户端基座与全局基线
-- **已锁定唯一上游客户端基座**：全部桌面与移动端收敛至 **`darriousliu/PiPixiv`** 独立 fork（Compose Multiplatform，Apache-2.0，`<repo_root>/darriousliu-fork/PiPixiv`，暂不脱离上游关系），保持其原生风格，通过自动生成的 API 客户端对接 `src/pixall/`，彻底淘汰旧临时手写单文件前端。
+- **已锁定唯一上游客户端基座**：全部桌面与移动端收敛至 **`darriousliu/PiPixiv`**（单仓整并形态：根目录保留上游 Kotlin/Compose Multiplatform 工程与 `upstream` 只读追踪，引擎位于 `engine/`），保持其原生风格，通过 `engine/openapi.json` 自动生成的 API 客户端对接 `src/pixall/`，彻底淘汰旧临时手写单文件前端。
 - 入口形态：CLI（`pixall`，含 `--json` stdout）、Python 库（`import pixall`）、HTTP+WS 服务（`pixall serve`）。
 - Android 目标：双模全能（离线外出独立刷图/管号/下载 + 一键切换连接远程引擎）。
 - 完整功能面：推荐/搜索/六档榜单/关注新作/画师页/收藏夹/关注列表/多页大图/R-18 与 AI 角标/评论/收藏关注写操作/动图播放 + 下载驾驶舱 + 小说阅读器 + 偏好滑卡入口。

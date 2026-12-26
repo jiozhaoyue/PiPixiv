@@ -149,9 +149,18 @@ class JobRunner:
                         fanbox_session_id=fanbox_session_val,
                         client=client,
                     )
+                    async def _refresh_hook(new_refresh: str) -> None:
+                        if not routed_account_id:
+                            return
+                        with self.session_factory() as s_refresh:
+                            AccountPool(s_refresh, vault, self.cfg).write_back_token(
+                                routed_account_id, new_refresh
+                            )
+
                     app_api = getattr(adapter, "_api", None)
                     if app_api is not None:
-                        await adapter.app_api.login()  # type: ignore[attr-defined]
+                        hook = _refresh_hook if routed_account_id else None
+                        await adapter.app_api.login(refresh_hook=hook)  # type: ignore[attr-defined]
                     dtos = await adapter.discover(spec)
                     novel_texts: dict[str, dict[str, Any]] = {}
                     for dto in dtos:
@@ -182,7 +191,13 @@ class JobRunner:
                         self.bus.emit(Event("job.done", {"id": job_id, **result}))
                         return result
 
-                    novel_fetcher = getattr(adapter, "get_novel_text", None)
+                    raw_novel_fetcher = getattr(adapter, "get_novel_text", None)
+                    if raw_novel_fetcher is not None and routed_account_id:
+                        async def _novel_fetcher(nid: str, _fn=raw_novel_fetcher) -> dict[str, Any]:
+                            return await _fn(nid, refresh_hook=_refresh_hook)
+                        novel_fetcher = _novel_fetcher
+                    else:
+                        novel_fetcher = raw_novel_fetcher
                     worker = DownloadWorker(
                         session,
                         self.cfg,

@@ -13,4 +13,4 @@
 - **统一错误体**：`{"code": str, "message": str, "detail": any, "request_id": str}`。
 - **CORS**：默认仅允许同源或配置显式白名单，禁止生产/远程模式配置 `allow_origins=["*"]`。
 - **远程鉴权**：监听非回环地址或 `server` 部署角色时，必须启用 Bearer API Token 鉴权。
-- **过渡提醒**：当前 `src/pixall/server/app.py` 尚在无前缀形态（`/accounts`、`/crawl/jobs`、`/pixiv/*`），后续重构任务须严格迁至本契约并同步更新 `apps/webui/`。
+- **契约产物**：可通过 `pixall openapi --output openapi.json` 零凭据导出 OpenAPI 3.1 规范（已落盘 `engine/openapi.json` 并由单测校验零漂移）。

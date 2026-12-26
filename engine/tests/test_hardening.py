@@ -7,15 +7,24 @@ import json
 import os
 import stat
 import zipfile
+from pathlib import Path
 
 import httpx
 import pytest
 from ebooklib import epub
 from fastapi.testclient import TestClient
-from sqlalchemy import inspect, select
+from sqlalchemy import inspect, select, text
 
+from pixall.accounts.pool import AccountPool
 from pixall.accounts.vault import TokenVault, VaultKeyError
-from pixall.adapters.pixiv.api_app import APIError, PixivAppAPI, parse_webview_novel_html
+from pixall.adapters.pixiv.api_app import (
+    APIError,
+    NotFound,
+    PixivAppAPI,
+    RateLimited,
+    parse_webview_novel_html,
+)
+from pixall.adapters.pixiv.fanbox import FanboxAPI
 from pixall.adapters.registry import PlatformRegistry, UnsupportedPlatformError, build_default_registry
 from pixall.core.circuit_breaker import CircuitBreaker
 from pixall.core.ports import PostDTO
@@ -24,7 +33,7 @@ from pixall.download.jobs import JobRunner
 from pixall.download.worker import DownloadWorker, JobControl, pardon_dead, retry_failed
 from pixall.net.ratelimit import AsyncRateLimiter
 from pixall.rules.scope import RuleSpec
-from pixall.server.app import create_app
+from pixall.server.app import build_openapi_schema, create_app
 from pixall.server.events import EventBus
 from pixall.storage.engine import (
     build_engine,
@@ -475,3 +484,145 @@ def test_alembic_upgrade_downgrade_roundtrip(tmp_path):
     assert not tables_after_down
     upgrade_db(eng, "head")
     assert current_revision(eng) == "0001_initial_schema"
+
+
+# ---------- 7. token 轮换回写、FANBOX 异常分类、SQLite 并发参数与 OpenAPI 契约 ----------
+
+
+def test_upstream_relay_refreshes_token_on_401(tmp_path, monkeypatch):
+    monkeypatch.setenv("PIXALL_TEST_TOKEN_KEY", "test-master-key")
+    cfg = {
+        **BASE_CFG,
+        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "up.db"), "postgres_dsn": "", "mysql_dsn": ""},
+    }
+    eng = build_engine(cfg)
+    init_db(eng)
+    sf = make_session_factory(eng)
+    vault = TokenVault("test-master-key", backend="aead")
+    with sf() as s:
+        acc = AccountPool(s, vault, cfg).register("main", "rt-initial")
+
+    calls = {"get": 0, "oauth": 0}
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/auth/token":
+            calls["oauth"] += 1
+            return httpx.Response(
+                200,
+                json={"access_token": f"at-{calls['oauth']}", "refresh_token": f"rt-{calls['oauth']}"},
+            )
+        if request.url.path == "/v1/user/illusts":
+            calls["get"] += 1
+            if calls["get"] == 1:
+                return httpx.Response(401, json={"error": {"message": "expired"}})
+            assert request.headers.get("Authorization") == "Bearer at-2"
+            return httpx.Response(200, json={"illusts": []})
+        return httpx.Response(404)
+
+    app = create_app(cfg, vault=vault)
+    app.state.upstream._client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    with TestClient(app) as client:
+        resp = client.get("/upstream/pixiv/v1/user/illusts?user_id=1")
+    assert resp.status_code == 200 and resp.json() == {"illusts": []}
+    assert calls["oauth"] == 2 and calls["get"] == 2
+    with sf() as s:
+        assert AccountPool(s, vault, cfg).get_refresh_token(acc.id) == "rt-2"
+
+
+def test_job_runner_login_refresh_hook_writes_back_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("PIXALL_TEST_TOKEN_KEY", "test-master-key")
+    cfg = {
+        **BASE_CFG,
+        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "job.db"), "postgres_dsn": "", "mysql_dsn": ""},
+    }
+    eng = build_engine(cfg)
+    init_db(eng)
+    sf = make_session_factory(eng)
+    vault = TokenVault("test-master-key", backend="aead")
+    with sf() as s:
+        acc = AccountPool(s, vault, cfg).register("runner-acc", "rt-old")
+        job = Job(
+            job_type="discover",
+            source_platform="fake",
+            source_type="account_follows",
+            source_params={},
+            account_id=acc.id,
+            status="pending",
+        )
+        s.add(job)
+        s.commit()
+        jid = job.id
+
+    class FakeApi:
+        async def login(self, *, refresh_hook=None):
+            if refresh_hook:
+                await refresh_hook("rt-rotated")
+            return {"access_token": "at", "refresh_token": "rt-rotated"}
+
+    class FakeAdapter:
+        def __init__(self):
+            self._api = FakeApi()
+            self.app_api = self._api
+
+        async def health_check(self, account_id=None):
+            return True
+
+        async def discover(self, source):
+            return []
+
+        async def list_creator_posts(self, creator_id):
+            return []
+
+        async def get_post(self, post_id):
+            raise NotImplementedError
+
+    reg = PlatformRegistry()
+    reg.register("fake", lambda *_a, **_kw: FakeAdapter())
+    runner = JobRunner(cfg, sf, EventBus(), archive_dir=str(tmp_path), registry=reg)
+    asyncio.run(runner.run(jid))
+    with sf() as s:
+        assert AccountPool(s, vault, cfg).get_refresh_token(acc.id) == "rt-rotated"
+
+
+def test_fanbox_http_error_classification():
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("postId") == "404":
+            return httpx.Response(404)
+        if request.url.params.get("postId") == "429":
+            return httpx.Response(429)
+        return httpx.Response(500)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    api = FanboxAPI(BASE_CFG, session_id="sess", client=client)
+    with pytest.raises(NotFound):
+        asyncio.run(api.get_post("404"))
+    with pytest.raises(RateLimited):
+        asyncio.run(api.get_post("429"))
+    with pytest.raises(APIError):
+        asyncio.run(api.get_post("500"))
+
+
+def test_sqlite_wal_and_busy_timeout_enabled(tmp_path):
+    db_path = tmp_path / "wal.db"
+    eng = build_engine(
+        {"storage": {"backend": "sqlite", "sqlite_path": str(db_path), "postgres_dsn": "", "mysql_dsn": ""}}
+    )
+    try:
+        with eng.connect() as conn:
+            mode = conn.execute(text("PRAGMA journal_mode")).scalar()
+            busy = conn.execute(text("PRAGMA busy_timeout")).scalar()
+            fk = conn.execute(text("PRAGMA foreign_keys")).scalar()
+        assert str(mode).lower() == "wal"
+        assert int(busy) >= 5000
+        assert int(fk) == 1
+    finally:
+        eng.dispose()
+
+
+def test_openapi_schema_matches_committed_contract():
+    contract_path = Path(__file__).resolve().parents[1] / "openapi.json"
+    committed = json.loads(contract_path.read_text(encoding="utf-8"))
+    generated = build_openapi_schema(BASE_CFG)
+    assert generated == committed
+    assert "/api/v1/jobs" in generated["paths"]
+    assert "/upstream/pixiv/{path}" in generated["paths"]

@@ -1,6 +1,6 @@
 """`pixall` 命令入口（FR-C1）：薄壳零业务，仅调用核心服务。
 
-子命令：version / login / account / pull / rules / db / serve / status。
+子命令：version / login / account / pull / rules / db / openapi / serve / status。
 """
 
 from __future__ import annotations
@@ -214,6 +214,29 @@ def db_current() -> None:
     cfg = load_config()
     engine = build_engine(cfg)
     typer.echo(str(current_revision(engine) or "(uninitialized)"))
+
+
+@app.command()
+def openapi(
+    output: str | None = typer.Option(None, "--output", "-o", help="导出文件路径（默认输出到 stdout）"),
+) -> None:
+    """零凭据导出当前 FastAPI OpenAPI schema JSON（供客户端契约生成）。"""
+    import json as _json
+    from pathlib import Path
+
+    from pixall.server.app import build_openapi_schema
+
+    cfg = load_config()
+    text = _json.dumps(build_openapi_schema(cfg), ensure_ascii=False, indent=2) + "\n"
+    if output:
+        dest = Path(output)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_suffix(dest.suffix + ".tmp")
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        tmp.replace(dest)
+        typer.echo(f"OK openapi={dest}")
+    else:
+        typer.echo(text, nl=False)
 
 
 @app.command()

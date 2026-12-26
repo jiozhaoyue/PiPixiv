@@ -57,7 +57,15 @@ class AppApiSession:
         self.session_factory = session_factory
         self._client: httpx.AsyncClient | None = None
         self._api: PixivAppAPI | None = None
+        self._account_id: str | None = None
         self._lock = asyncio.Lock()
+
+    async def refresh_hook(self, new_refresh: str) -> None:
+        """将轮换后的 refresh_token 原子回写当前会话账号。"""
+        if not self._account_id:
+            return
+        with self.session_factory() as s:
+            AccountPool(s, self._vault(), self.cfg).write_back_token(self._account_id, new_refresh)
 
     async def ensure_client(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -84,12 +92,8 @@ class AppApiSession:
                 acc = max(rows, key=lambda a: a.health_score)
                 refresh = pool.get_refresh_token(acc.id)
             api = PixivAppAPI(self.cfg, refresh, client=await self.ensure_client())
-
-            async def _write_back(new_refresh: str) -> None:
-                with self.session_factory() as s2:
-                    AccountPool(s2, self._vault(), self.cfg).write_back_token(acc.id, new_refresh)
-
-            await api.login(refresh_hook=_write_back)
+            self._account_id = acc.id
+            await api.login(refresh_hook=self.refresh_hook)
             self._api = api
             logger.info("app-api session ready (account=%s)", acc.alias)
             return api
@@ -99,6 +103,7 @@ class AppApiSession:
             await self._client.aclose()
             self._client = None
             self._api = None
+            self._account_id = None
 
 
 def rewrite_image_urls(node: Any, pximg_host: str) -> Any:
@@ -126,7 +131,7 @@ def build_upstream_router(cfg: dict, session_factory) -> tuple[APIRouter, AppApi
         api = await state.api()
         params: dict[str, Any] = dict(request.query_params)
         try:
-            data = await api.get(upstream_path, params)
+            data = await api.get(upstream_path, params, refresh_hook=state.refresh_hook)
         except NotFound as e:
             raise HTTPException(404, f"upstream: {e}") from e
         except RateLimited as e:
@@ -148,7 +153,7 @@ def build_upstream_router(cfg: dict, session_factory) -> tuple[APIRouter, AppApi
         if not isinstance(body, dict):
             body = {}
         try:
-            data = await api.post(upstream_path, body)
+            data = await api.post(upstream_path, body, refresh_hook=state.refresh_hook)
         except NotFound as e:
             raise HTTPException(404, f"upstream: {e}") from e
         except RateLimited as e:

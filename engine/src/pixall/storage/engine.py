@@ -7,7 +7,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config as AlembicConfig
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 _MIGRATIONS_DIR = Path(__file__).with_name("migrations")
@@ -34,8 +34,23 @@ def build_engine(cfg: dict, *, echo: bool = False) -> Engine:
         raise ValueError(f"unknown storage backend: {backend}")
     kwargs: dict = {"echo": echo, "future": True}
     if backend == "sqlite":
-        kwargs["connect_args"] = {"check_same_thread": False}
-    return create_engine(url, **kwargs)
+        kwargs["connect_args"] = {"check_same_thread": False, "timeout": 5.0}
+    eng = create_engine(url, **kwargs)
+    if backend == "sqlite":
+        is_memory = str(cfg["storage"]["sqlite_path"]) == ":memory:"
+
+        @event.listens_for(eng, "connect")
+        def _configure_sqlite(dbapi_conn, _conn_record) -> None:
+            cursor = dbapi_conn.cursor()
+            try:
+                cursor.execute("PRAGMA busy_timeout=5000")
+                cursor.execute("PRAGMA foreign_keys=ON")
+                if not is_memory:
+                    cursor.execute("PRAGMA journal_mode=WAL")
+            finally:
+                cursor.close()
+
+    return eng
 
 
 def make_alembic_config(engine: Engine) -> AlembicConfig:

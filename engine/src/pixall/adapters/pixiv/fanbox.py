@@ -13,7 +13,17 @@ from typing import Any
 
 import httpx
 
+from pixall.adapters.pixiv.api_app import APIError, NotFound, RateLimited
 from pixall.core.ports import PostDTO, SourceSpec
+
+
+def _raise_for_status(path: str, status_code: int) -> None:
+    if status_code == 404:
+        raise NotFound(f"fanbox {path}")
+    if status_code == 429:
+        raise RateLimited(f"fanbox {path} -> HTTP 429")
+    if status_code != 200:
+        raise APIError(f"fanbox {path} -> HTTP {status_code}")
 
 
 class FanboxAPI:
@@ -46,21 +56,19 @@ class FanboxAPI:
     async def _post(self, path: str, data: dict[str, Any] | None = None) -> dict:
         client = await self._ensure()
         resp = await client.post(f"{self.base}{path}", data=data or {}, headers=self._headers())
-        if resp.status_code != 200:
-            raise RuntimeError(f"fanbox {path} -> HTTP {resp.status_code}")
+        _raise_for_status(path, resp.status_code)
         body = resp.json()
         if body.get("error"):
-            raise RuntimeError(f"fanbox {path} error: {body.get('message')}")
+            raise APIError(f"fanbox {path} error: {body.get('message')}")
         return body.get("body", {})
 
     async def _get(self, path: str, params: dict[str, Any] | None = None) -> dict:
         client = await self._ensure()
         resp = await client.get(f"{self.base}{path}", params=params, headers=self._headers())
-        if resp.status_code != 200:
-            raise RuntimeError(f"fanbox {path} -> HTTP {resp.status_code}")
+        _raise_for_status(path, resp.status_code)
         body = resp.json()
         if body.get("error"):
-            raise RuntimeError(f"fanbox {path} error: {body.get('message')}")
+            raise APIError(f"fanbox {path} error: {body.get('message')}")
         return body.get("body", {})
 
     async def creator_id_from_user(self, user_id: str) -> str:

@@ -71,6 +71,6 @@ class PixivAdapter:
         from pixall.adapters.pixiv.sources import illust_to_dto
         return illust_to_dto(detail["illust"])
 
-    async def get_novel_text(self, novel_id: str) -> dict:
+    async def get_novel_text(self, novel_id: str, *, refresh_hook=None) -> dict:
         """获取 Pixiv 小说正文与元数据（经 /webview/v2/novel）。"""
-        return await self.app_api.novel_text(novel_id)
+        return await self.app_api.novel_text(novel_id, refresh_hook=refresh_hook)
