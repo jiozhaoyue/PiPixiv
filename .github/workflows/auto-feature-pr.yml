@@ -69,6 +69,7 @@ jobs:
           fi
 
           git commit -m "feat: 自动实现 #${ISSUE_NUMBER} ${ISSUE_TITLE}"
+          git fetch origin "$BRANCH" 2>/dev/null || true
           git push -u origin "$BRANCH" --force-with-lease
 
           EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq ".[0].number // empty")
