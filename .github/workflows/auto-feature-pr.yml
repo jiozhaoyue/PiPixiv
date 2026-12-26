@@ -30,15 +30,15 @@ jobs:
 
       - name: Generate Feature PR
         env:
-          GH_TOKEN: }
-          GITHUB_TOKEN: }
-          OPENAI_COMPAT_API_KEY: }
-          OPENAI_COMPAT_BASE_URL: }
-          OPENAI_COMPAT_MODEL: }
-          ISSUE_NUMBER: }
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_COMPAT_API_KEY: ${{ secrets.OPENAI_COMPAT_API_KEY }}
+          OPENAI_COMPAT_BASE_URL: ${{ vars.OPENAI_COMPAT_BASE_URL }}
+          OPENAI_COMPAT_MODEL: ${{ vars.OPENAI_COMPAT_MODEL }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
         run: |
           set -e
-          BRANCH="feat/issue-"
+          BRANCH="feat/issue-${ISSUE_NUMBER}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
@@ -68,7 +68,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "feat: 自动实现 # "
+          git commit -m "feat: 自动实现 #${ISSUE_NUMBER} ${ISSUE_TITLE}"
           git push -u origin "$BRANCH" --force-with-lease
 
           EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq ".[0].number // empty")
@@ -76,5 +76,5 @@ jobs:
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" --body "$PR_BODY"
           else
-            gh pr create --draft --head "$BRANCH" --title "feat:  (#)" --body "$PR_BODY"
+            gh pr create --draft --head "$BRANCH" --title "feat: ${ISSUE_TITLE} (#${ISSUE_NUMBER})" --body "$PR_BODY"
           fi
