@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "repo": "darriousliu/PiPixiv",
+      "category": "client-upstream",
+      "focus": [
+        "kmp-ui",
+        "reader",
+        "bypass",
+        "multi-account"
+      ]
+    },
+    {
+      "repo": "Pixeval/Pixeval",
+      "category": "client-desktop",
+      "focus": [
+        "multi-tab",
+        "batch-download",
+        "right-click-mute",
+        "plugins",
+        "advanced-filter"
+      ]
+    },
+    {
+      "repo": "Notsfsssf/pixez-flutter",
+      "category": "client-mobile",
+      "focus": [
+        "bypass",
+        "ugoira-export",
+        "reverse-image-search",
+        "tag-mute-sync"
+      ]
+    },
+    {
+      "repo": "asadahimeka/pixiv-viewer",
+      "category": "client-web",
+      "focus": [
+        "web-pwa",
+        "custom-api",
+        "image-proxy",
+        "i18n"
+      ]
+    },
+    {
+      "repo": "CeuiLiSA/Pixiv-Shaft",
+      "category": "client-mobile",
+      "focus": [
+        "collection-ui",
+        "download-manager",
+        "novel-reader"
+      ]
+    },
+    {
+      "repo": "mikf/gallery-dl",
+      "category": "engine-downloader",
+      "focus": [
+        "extractor-plugin",
+        "ugoira",
+        "fanbox",
+        "archive-dedup"
+      ]
+    },
+    {
+      "repo": "Nandaka/PixivUtil2",
+      "category": "engine-downloader",
+      "focus": [
+        "source-matrix",
+        "xmp-metadata",
+        "sidecar",
+        "fanbox-sketch"
+      ]
+    },
+    {
+      "repo": "xuejianxianzun/PixivBatchDownloader",
+      "category": "engine-downloader",
+      "focus": [
+        "multi-filter",
+        "scheduled-crawl",
+        "resume",
+        "novel-epub"
+      ]
+    },
+    {
+      "repo": "txperl/PixivBiu",
+      "category": "engine-server",
+      "focus": [
+        "core-server-shell",
+        "docker-env"
+      ]
+    },
+    {
+      "repo": "y-young/nazurin",
+      "category": "engine-server",
+      "focus": [
+        "site-storage-db-pluggable"
+      ]
+    },
+    {
+      "repo": "Mapaler/PixivUserBatchDownload",
+      "category": "engine-downloader",
+      "focus": [
+        "aria2-rpc"
+      ]
+    },
+    {
+      "repo": "kitUIN/PicImageSearch",
+      "category": "tool-search",
+      "focus": [
+        "reverse-image-search-cascade"
+      ]
+    },
+    {
+      "repo": "eggplants/get-pixivpy-token",
+      "category": "tool-auth",
+      "focus": [
+        "pkce-2fa-token",
+        "multi-profile"
+      ]
+    }
+  ]
+}

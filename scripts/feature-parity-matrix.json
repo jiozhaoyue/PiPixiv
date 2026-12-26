@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "id": "frontend-engine-bridge",
+      "title": "客户端接入 PixAll 引擎配置、状态探测与远程任务 API",
+      "source_apps": [
+        "txperl/PixivBiu",
+        "Pixeval/Pixeval"
+      ],
+      "layer": "frontend",
+      "priority": "P0",
+      "status": "in_progress",
+      "acceptance": "客户端具备 EngineSettings、OpenAPI 对齐 DTO、Ktor 引擎客户端与设置页联通性检测，支持一键将作品/画师推入引擎队列"
+    },
+    {
+      "id": "desktop-multi-tab",
+      "title": "桌面端多标签页浏览与快捷切页",
+      "source_apps": [
+        "Pixeval/Pixeval"
+      ],
+      "layer": "frontend",
+      "priority": "P0",
+      "status": "missing",
+      "acceptance": "桌面端支持打开多个作品/画师/搜索标签页并支持中键打开与快捷键切换"
+    },
+    {
+      "id": "quick-mute-context-menu",
+      "title": "作品卡片右键/长按一键屏蔽画师与标签并双向同步引擎规则",
+      "source_apps": [
+        "Pixeval/Pixeval",
+        "Notsfsssf/pixez-flutter"
+      ],
+      "layer": "both",
+      "priority": "P0",
+      "status": "missing",
+      "acceptance": "卡片菜单可直接屏蔽画师或标签，已启用引擎时同步写入 /api/v1/rules"
+    },
+    {
+      "id": "advanced-local-filter",
+      "title": "多维筛选面板（收藏数区间、宽高比、AI 过滤、发布时间、排除标签）",
+      "source_apps": [
+        "Pixeval/Pixeval",
+        "xuejianxianzun/PixivBatchDownloader"
+      ],
+      "layer": "both",
+      "priority": "P1",
+      "status": "missing",
+      "acceptance": "搜索与收藏页支持组合条件本地与引擎规则联合过滤"
+    },
+    {
+      "id": "reverse-image-search",
+      "title": "以图反搜级联入口（SauceNAO / Ascii2D / IQDB）",
+      "source_apps": [
+        "Notsfsssf/pixez-flutter",
+        "kitUIN/PicImageSearch"
+      ],
+      "layer": "both",
+      "priority": "P1",
+      "status": "missing",
+      "acceptance": "引擎暴露反搜端点并调用 PicImageSearch 级联，前端作品详情与搜索页一键触发"
+    },
+    {
+      "id": "ugoira-transcode-export",
+      "title": "动图 Ugoira 精确帧延迟导出 GIF / WebP / MP4",
+      "source_apps": [
+        "Notsfsssf/pixez-flutter",
+        "mikf/gallery-dl"
+      ],
+      "layer": "both",
+      "priority": "P1",
+      "status": "missing",
+      "acceptance": "引擎按帧延迟精确转码输出并在客户端提供格式选择与导出进度"
+    },
+    {
+      "id": "creator-rename-merge-and-xmp",
+      "title": "画师改名按 creator_id 自动合目录与 XMP 元数据写回",
+      "source_apps": [
+        "Nandaka/PixivUtil2",
+        "xuejianxianzun/PixivBatchDownloader"
+      ],
+      "layer": "engine",
+      "priority": "P1",
+      "status": "missing",
+      "acceptance": "抓取时检测画师改名自动合并目录并可选写回标签/画师/来源 XMP 元数据"
+    },
+    {
+      "id": "scheduled-crawl-and-notify",
+      "title": "定时增量订阅抓取与多通道通知推送",
+      "source_apps": [
+        "xuejianxianzun/PixivBatchDownloader",
+        "y-young/nazurin"
+      ],
+      "layer": "engine",
+      "priority": "P2",
+      "status": "missing",
+      "acceptance": "支持按画师/书签/FANBOX 配置 Cron 增量抓取并支持 Webhook/Telegram 通知"
+    },
+    {
+      "id": "aria2-rpc-delegate",
+      "title": "可选 Aria2 JSON-RPC 外部下载器委托通道",
+      "source_apps": [
+        "Pixeval/Pixeval",
+        "Mapaler/PixivUserBatchDownload"
+      ],
+      "layer": "both",
+      "priority": "P2",
+      "status": "missing",
+      "acceptance": "设置页可配置 Aria2 RPC 地址与密钥并支持将批量下载委托至 Aria2"
+    }
+  ]
+}

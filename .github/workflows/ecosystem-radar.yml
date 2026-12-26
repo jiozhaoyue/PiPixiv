@@ -1,0 +1,47 @@
+name: Ecosystem Radar & Feature Issue Bot
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      create_issues:
+        description: '是否自动为缺失高优特性和上游新版本创建去重 Feature Issue'
+        type: boolean
+        default: true
+      max_issues:
+        description: '单次最多自动创建的 Issue 数量'
+        type: string
+        default: '5'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Run Radar Unit Tests
+        run: python3 -m unittest discover -s scripts -p "test_ecosystem_radar.py" -v
+
+      - name: Scan Pixiv Ecosystem & Open Feature Issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ARGS="--report-out ecosystem-radar-report.md --max-issues ${{ inputs.max_issues || '5' }}"
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.create_issues }}" = "true" ]; then
+            ARGS="$ARGS --create-issues"
+          fi
+          python3 scripts/ecosystem_radar.py $ARGS
+          cat ecosystem-radar-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Radar Report
+        uses: actions/upload-artifact@v7
+        with:
+          name: ecosystem-radar-report
+          path: ecosystem-radar-report.md

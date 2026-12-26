@@ -36,6 +36,7 @@ data class UserPreference(
     val appApiProxyHost: String = "",
     val desktopUiScale: Float = DESKTOP_UI_SCALE_DEFAULT,
     val appearance: AppearanceSettings = AppearanceSettings(),
+    val engineSettings: EngineSettings = EngineSettings(),
 ) {
     companion object {
         const val TEMPLATE_ILLUST_ID = "{illust_id}"

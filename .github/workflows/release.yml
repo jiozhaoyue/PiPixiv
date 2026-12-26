@@ -1,13 +1,6 @@
 name: Production Builds
 on:
   push:
-    branches:
-      - master
-    paths-ignore:
-      - 'engine/**'
-      - 'docs/**'
-      - '**/*.md'
-      - '.trellis/**'
     tags:
       - 'v*'
   workflow_dispatch:
