@@ -62,8 +62,8 @@ class EngineModelsTest {
             sourceParams = buildJsonObject { put("illust_id", "123456") },
         )
         val encoded = json.encodeToString(jobReq)
-        assertTrue(encoded.contains(""source_platform":"pixiv""))
-        assertTrue(encoded.contains(""source_type":"illust""))
+        assertTrue(encoded.contains("\"source_platform\":\"pixiv\""))
+        assertTrue(encoded.contains("\"source_type\":\"illust\""))
 
         val rule = json.decodeFromString<EngineRuleOut>(
             """{"id":7,"mode":"deny","rule_type":"tag","rule_value":"R-18G","scope":"global","scope_ref":null}"""

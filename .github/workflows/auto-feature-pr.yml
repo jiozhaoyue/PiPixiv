@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       issue_number:
-        description: '需要自动生成特性分支与 PR 的 Issue 编号'
+        description: '需要自动生成特性分支与 Draft PR 的 Issue 编号'
         required: true
         type: string
 
@@ -14,6 +14,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  models: read
 
 jobs:
   auto-pr:
@@ -23,46 +24,44 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Check Agent API Key & Prepare Feature Branch
+      - name: Run Agent Unit Tests
+        run: python3 -m unittest discover -s scripts -p "test_github_models_pr_agent.py" -v
+
+      - name: Generate Feature PR via Free GitHub Models
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
         run: |
           set -e
           BRANCH="feat/issue-${ISSUE_NUMBER}"
-          echo "Target issue: #${ISSUE_NUMBER}, branch: ${BRANCH}"
-
-          if [ -z "$GEMINI_API_KEY" ] && [ -z "$OPENAI_API_KEY" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
-            gh issue comment "$ISSUE_NUMBER" --body "自动提 PR 流水线已就绪（目标分支 \`${BRANCH}\`）。在仓库 Settings → Secrets 中配置 \`GEMINI_API_KEY\`、\`OPENAI_API_KEY\` 或 \`ANTHROPIC_API_KEY\` 之一后，重新触发 \`Auto Feature PR Bot\` 即可自动编码、跑测并提交 Draft PR。"
-            exit 0
-          fi
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
 
           ISSUE_JSON=$(gh issue view "$ISSUE_NUMBER" --json title,body)
-          ISSUE_TITLE=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["title"])' "$ISSUE_JSON")
-          echo "Issue title: $ISSUE_TITLE"
+          ISSUE_TITLE=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['title'])" "$ISSUE_JSON")
+          ISSUE_BODY=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['body'])" "$ISSUE_JSON")
 
-          if [ -n "$GEMINI_API_KEY" ]; then
-            npx -y @google/gemini-cli -p "根据以下 GitHub Issue 在当前仓库实现最小可运行闭环并补充单元测试，遵循 AGENTS.md，不触碰无关文件：${ISSUE_JSON}" --yolo
-          elif [ -n "$ANTHROPIC_API_KEY" ]; then
-            npx -y @anthropic-ai/claude-code -p "根据以下 GitHub Issue 在当前仓库实现最小可运行闭环并补充单元测试，遵循 AGENTS.md，不触碰无关文件：${ISSUE_JSON}" --dangerously-skip-permissions
-          elif [ -n "$OPENAI_API_KEY" ]; then
-            npx -y @openai/codex exec "根据以下 GitHub Issue 在当前仓库实现最小可运行闭环并补充单元测试，遵循 AGENTS.md，不触碰无关文件：${ISSUE_JSON}"
-          fi
+          python3 scripts/github_models_pr_agent.py \
+            --issue-number "$ISSUE_NUMBER" \
+            --issue-title "$ISSUE_TITLE" \
+            --issue-body "$ISSUE_BODY" \
+            --summary-out /tmp/pr-summary.md
 
           if [ -z "$(git status --porcelain)" ]; then
-            gh issue comment "$ISSUE_NUMBER" --body "编码 Agent 执行完成但未产生代码变更，请检查任务描述或验收标准。"
+            echo "No file changes generated."
             exit 0
           fi
 
           git add -A
           git commit -m "feat: 自动实现 #${ISSUE_NUMBER} ${ISSUE_TITLE}"
           git push -u origin "$BRANCH" --force-with-lease
-          PR_BODY=$(printf "Closes #%s\n\n由 Auto Feature PR Bot 自动生成，请审核测试结果后合并。" "$ISSUE_NUMBER")
-          gh pr create --draft --head "$BRANCH" --title "feat: ${ISSUE_TITLE} (#${ISSUE_NUMBER})" --body "$PR_BODY"
+
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq ".[0].number // empty")
+          PR_BODY=$(printf "Closes #%s\n\n%s\n\n由免费 GitHub Models + GitHub Actions 自动生成。" "$ISSUE_NUMBER" "$(cat /tmp/pr-summary.md)")
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --body "$PR_BODY"
+          else
+            gh pr create --draft --head "$BRANCH" --title "feat: ${ISSUE_TITLE} (#${ISSUE_NUMBER})" --body "$PR_BODY"
+          fi
