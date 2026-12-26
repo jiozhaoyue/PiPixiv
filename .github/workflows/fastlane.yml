@@ -3,9 +3,15 @@ name: Validate Fastlane metadata
 on:
   workflow_dispatch:
   push:
-      branches: [ "master" ]
+    branches: [ "master" ]
+    paths:
+      - "fastlane/**"
+      - ".github/workflows/fastlane.yml"
   pull_request:
-      branches: [ "master" ]
+    branches: [ "master" ]
+    paths:
+      - "fastlane/**"
+      - ".github/workflows/fastlane.yml"
 
 jobs:
   test:

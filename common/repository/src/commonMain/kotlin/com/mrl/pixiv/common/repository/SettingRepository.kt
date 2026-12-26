@@ -13,6 +13,7 @@ import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
 import com.mrl.pixiv.common.data.setting.DevicePreference
+import com.mrl.pixiv.common.data.setting.EngineSettings
 import com.mrl.pixiv.common.data.setting.HistorySettings
 import com.mrl.pixiv.common.data.setting.NovelReaderSettings
 import com.mrl.pixiv.common.data.setting.SearchFilterPreferences
@@ -257,6 +258,10 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     fun setNovelReaderSettings(settings: NovelReaderSettings) = update {
         it.copy(novelReaderSettings = settings.normalized())
+    }
+
+    fun setEngineSettings(settings: EngineSettings) = update {
+        it.copy(engineSettings = settings)
     }
 
     fun updateSettings(block: UserPreference.() -> UserPreference) {

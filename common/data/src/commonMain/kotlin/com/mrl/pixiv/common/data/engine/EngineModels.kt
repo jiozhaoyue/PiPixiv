@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * 与 `engine/openapi.json` 对齐的 PixAll 引擎 REST API 数据契约。
+ * 与 `engine/openapi.json` 严格对齐的 PixAll 引擎 REST API 数据契约。
  */
 @Serializable
 data class EngineErrorResp(
@@ -33,7 +33,7 @@ data class EngineStatusResp(
     val jobsTotal: Int = 0,
     val files: Map<String, Int> = emptyMap(),
     @SerialName("events_recent")
-    val eventsRecent: List<EngineEventOut> = emptyList(),
+    val eventsRecent: Int = 0,
 )
 
 @Serializable
@@ -45,32 +45,60 @@ data class EngineJobCreateReq(
     @SerialName("source_params")
     val sourceParams: JsonObject = JsonObject(emptyMap()),
     @SerialName("account_id")
-    val accountId: Int? = null,
+    val accountId: String? = null,
     @SerialName("job_type")
     val jobType: String = "download",
 )
 
 @Serializable
 data class EngineJobCreateResp(
-    val id: Int,
+    val id: String,
     val status: String,
-    val found: Int = 0,
-    val queued: Int = 0,
-    val vetoed: Int = 0,
+    val found: Int? = null,
+    val queued: Int? = null,
+    val vetoed: Int? = null,
 )
 
 @Serializable
 data class EngineJobOut(
-    val id: Int,
+    val id: String,
     val type: String,
     @SerialName("source_platform")
     val sourcePlatform: String,
     @SerialName("source_type")
     val sourceType: String,
     val status: String,
-    val error: String? = null,
+    val error: String = "",
     @SerialName("account_id")
-    val accountId: Int? = null,
+    val accountId: String? = null,
+)
+
+@Serializable
+data class EngineJobDetailOut(
+    val id: String,
+    val type: String,
+    @SerialName("source_platform")
+    val sourcePlatform: String,
+    @SerialName("source_type")
+    val sourceType: String,
+    val status: String,
+    val error: String = "",
+    @SerialName("account_id")
+    val accountId: String? = null,
+    @SerialName("source_params")
+    val sourceParams: JsonObject = JsonObject(emptyMap()),
+)
+
+@Serializable
+data class EngineJobStatusOut(
+    val id: String,
+    val status: String,
+)
+
+@Serializable
+data class EngineJobRetryOut(
+    val id: String,
+    val reset: Int,
 )
 
 @Serializable
@@ -87,7 +115,7 @@ data class EngineRuleCreateReq(
 
 @Serializable
 data class EngineRuleOut(
-    val id: Int,
+    val id: String,
     val mode: String,
     @SerialName("rule_type")
     val ruleType: String,
@@ -99,28 +127,34 @@ data class EngineRuleOut(
 )
 
 @Serializable
+data class EngineDeleteResp(
+    val deleted: Boolean,
+    val id: String,
+)
+
+@Serializable
 data class EngineAccountOut(
-    val id: Int,
+    val id: String,
     val platform: String,
     val alias: String,
     val status: String,
     @SerialName("token_masked")
     val tokenMasked: String,
     @SerialName("health_score")
-    val healthScore: Int,
+    val healthScore: Double,
 )
 
 @Serializable
 data class EngineLibraryFileOut(
-    val id: Int,
+    val id: String,
     val page: Int,
     val status: String,
     @SerialName("retry_count")
     val retryCount: Int = 0,
     @SerialName("last_error")
-    val lastError: String? = null,
+    val lastError: String = "",
     @SerialName("local_path")
-    val localPath: String? = null,
+    val localPath: String = "",
 )
 
 @Serializable

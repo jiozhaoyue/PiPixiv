@@ -14,54 +14,67 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
-  models: read
 
 jobs:
   auto-pr:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent-ready'
     runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
       - name: Run Agent Unit Tests
-        run: python3 -m unittest discover -s scripts -p "test_github_models_pr_agent.py" -v
+        run: python3 -B -m unittest discover -s scripts -p "test_github_models_pr_agent.py" -v
 
-      - name: Generate Feature PR via Free GitHub Models
+      - name: Generate Feature PR
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          GH_TOKEN: }
+          GITHUB_TOKEN: }
+          OPENAI_COMPAT_API_KEY: }
+          OPENAI_COMPAT_BASE_URL: }
+          OPENAI_COMPAT_MODEL: }
+          ISSUE_NUMBER: }
         run: |
           set -e
-          BRANCH="feat/issue-${ISSUE_NUMBER}"
+          BRANCH="feat/issue-"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
 
           ISSUE_JSON=$(gh issue view "$ISSUE_NUMBER" --json title,body)
-          ISSUE_TITLE=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['title'])" "$ISSUE_JSON")
-          ISSUE_BODY=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['body'])" "$ISSUE_JSON")
+          ISSUE_TITLE=$(python3 -B -c "import json,sys; print(json.loads(sys.argv[1])['title'])" "$ISSUE_JSON")
+          ISSUE_BODY=$(python3 -B -c "import json,sys; print(json.loads(sys.argv[1])['body'])" "$ISSUE_JSON")
 
-          python3 scripts/github_models_pr_agent.py \
+          python3 -B scripts/github_models_pr_agent.py \
             --issue-number "$ISSUE_NUMBER" \
             --issue-title "$ISSUE_TITLE" \
             --issue-body "$ISSUE_BODY" \
-            --summary-out /tmp/pr-summary.md
+            --summary-out /tmp/pr-summary.md \
+            --written-out /tmp/written-files.txt
 
-          if [ -z "$(git status --porcelain)" ]; then
+          if [ ! -s /tmp/written-files.txt ]; then
             echo "No file changes generated."
             exit 0
           fi
 
-          git add -A
-          git commit -m "feat: 自动实现 #${ISSUE_NUMBER} ${ISSUE_TITLE}"
+          while IFS= read -r relpath; do
+            [ -n "$relpath" ] && git add -- "$relpath"
+          done < /tmp/written-files.txt
+
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+            exit 0
+          fi
+
+          git commit -m "feat: 自动实现 # "
           git push -u origin "$BRANCH" --force-with-lease
 
           EXISTING_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq ".[0].number // empty")
-          PR_BODY=$(printf "Closes #%s\n\n%s\n\n由免费 GitHub Models + GitHub Actions 自动生成。" "$ISSUE_NUMBER" "$(cat /tmp/pr-summary.md)")
+          PR_BODY=$(printf "Closes #%s\n\n%s\n\n由 GitHub Actions 自动生成。" "$ISSUE_NUMBER" "$(cat /tmp/pr-summary.md)")
           if [ -n "$EXISTING_PR" ]; then
             gh pr edit "$EXISTING_PR" --body "$PR_BODY"
           else
-            gh pr create --draft --head "$BRANCH" --title "feat: ${ISSUE_TITLE} (#${ISSUE_NUMBER})" --body "$PR_BODY"
+            gh pr create --draft --head "$BRANCH" --title "feat:  (#)" --body "$PR_BODY"
           fi

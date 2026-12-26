@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""基于 GitHub Actions 内置 GITHUB_TOKEN + 免费 GitHub Models 的自动 Feature PR 代码生成代理（含零成本确定性兜底）。"""
+"""零外部付费额度依赖的自动 Feature PR 生成代理。
+
+说明：GitHub Models (`models.github.ai`) 已于 2026-07-30 正式下线（返回 200 text/plain OK）。
+因此默认采用零网络消耗的确定性特性方案脚手架；若仓库显式配置了可选免费 OpenAI 兼容接口
+(`OPENAI_COMPAT_API_KEY` + `OPENAI_COMPAT_BASE_URL` + `OPENAI_COMPAT_MODEL`)，则优先调用模型生成。
+"""
 
 from __future__ import annotations
 
@@ -13,12 +18,10 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-MODELS_ENDPOINT = "https://models.github.ai/inference/chat/completions"
-DEFAULT_MODELS = [
-    "openai/gpt-4.1-mini",
-    "openai/gpt-4o-mini",
-    "meta/llama-3.3-70b-instruct",
-    "microsoft/phi-4",
+DEFAULT_COMPAT_BASE_URL = ""
+DEFAULT_COMPAT_MODELS = [
+    "gpt-4.1-mini",
+    "gpt-4o-mini",
 ]
 
 
@@ -57,14 +60,19 @@ def safe_write_files(repo_root: Path, files: list[dict[str, Any]]) -> list[str]:
     return written
 
 
-def call_github_models(
-    token: str,
+def call_openai_compat(
+    endpoint: str,
+    api_key: str,
     messages: list[dict[str, str]],
-    models: list[str] | None = None,
+    models: list[str],
     timeout: int = 60,
 ) -> tuple[str, str]:
     errors: list[str] = []
-    for model in models or DEFAULT_MODELS:
+    url = endpoint.rstrip("/")
+    if not url.endswith("/chat/completions"):
+        url = f"{url}/chat/completions"
+
+    for model in models:
         payload = json.dumps(
             {
                 "model": model,
@@ -74,14 +82,13 @@ def call_github_models(
             }
         ).encode("utf-8")
         req = urllib.request.Request(
-            MODELS_ENDPOINT,
+            url,
             data=payload,
             headers={
-                "Authorization": f"Bearer {token}",
+                "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-                "User-Agent": "PiPixiv-Free-PR-Agent/1.0",
+                "Accept": "application/json",
+                "User-Agent": "PiPixiv-Free-PR-Agent/2.0",
             },
             method="POST",
         )
@@ -90,6 +97,10 @@ def call_github_models(
                 raw_text = resp.read().decode("utf-8", errors="replace").strip()
                 if not raw_text:
                     errors.append(f"{model}: empty body (HTTP {resp.status})")
+                    continue
+                if not raw_text.startswith("{"):
+                    preview = raw_text[:40].replace("\n", " ")
+                    errors.append(f"{model}: non-JSON body (HTTP {resp.status}): {preview!r}")
                     continue
                 data = json.loads(raw_text)
                 content = data["choices"][0]["message"]["content"]
@@ -108,15 +119,25 @@ def call_github_models(
     raise RuntimeError("; ".join(errors))
 
 
-def build_deterministic_scaffold(issue_number: str, issue_title: str, issue_body: str, reason: str) -> dict[str, Any]:
+def build_deterministic_scaffold(
+    issue_number: str,
+    issue_title: str,
+    issue_body: str,
+    reason: str | None = None,
+) -> dict[str, Any]:
     path = f"docs/features/issue-{issue_number}-plan.md"
+    note = (
+        f"> 本草稿由 GitHub Actions 自动建分支并生成确定性特性方案（模型回退原因：`{reason}`）。\n\n"
+        if reason
+        else "> 本草稿由 GitHub Actions 零成本确定性方案生成器自动创建。\n\n"
+    )
     content = (
         f"# Feature #{issue_number}: {issue_title}\n\n"
-        f"> 本草稿由免费 GitHub Actions 自动建分支并生成初始特性方案（模型回退原因：`{reason}`）。\n\n"
+        f"{note}"
         f"## 原始需求与生态对标\n\n"
         f"{issue_body.strip()}\n\n"
         f"## 实现拆解\n\n"
-        f"1. 数据模型与状态定义（`:common:data` / `engine/src/pixall/`）\n"
+        f"1. 数据模型与契约定义（`:common:data` / `engine/src/pixall/`）\n"
         f"2. 接口与仓库层实现（`:common:datasource-remote` / `:common:repository`）\n"
         f"3. 界面交互与多语言文案（`:feature/*` + `:lib_strings`，通过 `scripts/check_localizations.py`）\n"
         f"4. 自动化单测与回归验证（`KMP Fast Checks` + `Engine CI`）\n"
@@ -128,50 +149,61 @@ def build_deterministic_scaffold(issue_number: str, issue_title: str, issue_body
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="使用免费 GitHub Models 为 Feature Issue 生成 PR 变更")
+    parser = argparse.ArgumentParser(description="为 Feature Issue 生成 Draft PR 变更（可选接入 OpenAI 兼容免费推理）")
     parser.add_argument("--repo-root", type=Path, default=Path("."))
     parser.add_argument("--issue-number", required=True)
     parser.add_argument("--issue-title", required=True)
     parser.add_argument("--issue-body", required=True)
     parser.add_argument("--summary-out", type=Path, default=None)
+    parser.add_argument("--written-out", type=Path, default=None)
     args = parser.parse_args(argv)
 
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if not token:
-        print("Missing GITHUB_TOKEN", file=sys.stderr)
-        return 1
+    compat_key = os.environ.get("OPENAI_COMPAT_API_KEY", "").strip()
+    compat_base = os.environ.get("OPENAI_COMPAT_BASE_URL", DEFAULT_COMPAT_BASE_URL).strip()
+    compat_models_raw = os.environ.get("OPENAI_COMPAT_MODEL", "").strip()
+    models = [m.strip() for m in compat_models_raw.split(",") if m.strip()] or DEFAULT_COMPAT_MODELS
 
     system_prompt = (
         "你是 PiPixiv（Kotlin Multiplatform + Python engine/）仓库的自动化特性实现代理。"
         "你必须严格输出单个 JSON 对象（禁止额外解释），格式为："
         '{"summary": "中文简要实现说明", "files": [{"path": "相对仓库路径", "content": "完整文件内容"}]}。'
         "要求：最小可运行增量实现，优先新增独立文档/契约/单测，禁止破坏已有文件或引入占位密钥。"
-        "若涉及客户端新功能，优先在 docs/features/ 落盘精确设计与验收清单，避免破坏未验证的 Gradle 编译。"
     )
     user_prompt = (
         f"请针对 Issue #{args.issue_number} 生成首个可验证的最小增量实现 PR：\n"
         f"标题：{args.issue_title}\n"
         f"正文：\n{args.issue_body}\n"
-        f"规则：严禁修改 .github/workflows/、gradle 签名或无关文件。"
+        "规则：严禁修改 .github/workflows/、gradle 签名或无关文件。"
     )
 
-    try:
-        model_used, raw = call_github_models(
-            token=token,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-        )
-        parsed = extract_json_object(raw)
-        if not parsed.get("files"):
-            raise ValueError("Model returned empty files list")
-    except Exception as exc:  # noqa: BLE001
-        model_used = "github-actions-scaffold-fallback"
-        parsed = build_deterministic_scaffold(args.issue_number, args.issue_title, args.issue_body, str(exc))
+    if compat_key and compat_base:
+        try:
+            model_used, raw = call_openai_compat(
+                endpoint=compat_base,
+                api_key=compat_key,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                models=models,
+            )
+            parsed = extract_json_object(raw)
+            if not parsed.get("files"):
+                raise ValueError("Model returned empty files list")
+        except Exception as exc:  # noqa: BLE001
+            model_used = "github-actions-deterministic-scaffold"
+            parsed = build_deterministic_scaffold(
+                args.issue_number, args.issue_title, args.issue_body, reason=str(exc)
+            )
+    else:
+        model_used = "github-actions-deterministic-scaffold"
+        parsed = build_deterministic_scaffold(args.issue_number, args.issue_title, args.issue_body)
 
     written = safe_write_files(args.repo_root, parsed.get("files") or [])
     summary = str(parsed.get("summary") or f"由 {model_used} 自动生成").strip()
+
+    if args.written_out:
+        args.written_out.write_text("\n".join(written) + ("\n" if written else ""), encoding="utf-8")
 
     if args.summary_out:
         args.summary_out.write_text(

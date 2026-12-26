@@ -80,3 +80,9 @@ engine/downloads/
 engine/data/
 engine/logs/
 engine/*.log
+
+# ---------- Python bytecode / test caches (global) ----------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/

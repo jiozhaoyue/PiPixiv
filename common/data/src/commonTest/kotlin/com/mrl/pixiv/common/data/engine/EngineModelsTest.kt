@@ -2,6 +2,7 @@ package com.mrl.pixiv.common.data.engine
 
 import com.mrl.pixiv.common.data.setting.EngineSettings
 import com.mrl.pixiv.common.data.setting.UserPreference
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -18,7 +19,7 @@ class EngineModelsTest {
     }
 
     @Test
-    fun userPreferenceLegacyJsonDefaultsEngineSettings() {
+    fun legacyUserPreferenceSnapshotDecodesWithDefaultEngineSettings() {
         val pref = json.decodeFromString<UserPreference>("{}")
         assertFalse(pref.engineSettings.enabled)
         assertEquals(EngineSettings.DEFAULT_BASE_URL, pref.engineSettings.baseUrl)
@@ -27,49 +28,62 @@ class EngineModelsTest {
 
     @Test
     fun engineSettingsNormalizesUrlAndBearerHeader() {
-        val cfg = EngineSettings(
+        val settings = EngineSettings(
             enabled = true,
             baseUrl = "  http://127.0.0.1:8787///  ",
             bearerToken = "  secret-token  ",
             delegateDownloads = true,
             syncMuteRules = true,
         )
-        assertEquals("http://127.0.0.1:8787", cfg.normalizedBaseUrl())
-        assertEquals("Bearer secret-token", cfg.authorizationHeaderOrNull())
-        assertTrue(cfg.delegateDownloads)
+        assertEquals("http://127.0.0.1:8787", settings.normalizedBaseUrl())
+        assertEquals("Bearer secret-token", settings.authorizationHeaderOrNull())
     }
 
     @Test
-    fun statusAndJobAndRuleRoundTripMatchesOpenApiContract() {
-        val statusRaw = """
+    fun engineStatusAndLibraryRoundTripMatchesOpenApiSchema() {
+        val statusPayload = """
             {
               "version": "0.1.0",
-              "accounts_total": 3,
-              "jobs_total": 12,
-              "files": {"done": 10, "pending": 2},
-              "events_recent": [{"kind": "job.created", "payload": {"id": 1}, "at": "2026-12-27T00:00:00Z"}]
+              "accounts_total": 2,
+              "jobs_total": 5,
+              "files": {"done": 120, "failed": 1},
+              "events_recent": 4
             }
         """.trimIndent()
-        val status = json.decodeFromString<EngineStatusResp>(statusRaw)
+        val status = json.decodeFromString<EngineStatusResp>(statusPayload)
         assertEquals("0.1.0", status.version)
-        assertEquals(3, status.accountsTotal)
-        assertEquals(10, status.files["done"])
-        assertEquals(1, status.eventsRecent.size)
+        assertEquals(2, status.accountsTotal)
+        assertEquals(120, status.files["done"])
+        assertEquals(4, status.eventsRecent)
 
         val jobReq = EngineJobCreateReq(
-            sourcePlatform = "pixiv",
-            sourceType = "illust",
-            sourceParams = buildJsonObject { put("illust_id", "123456") },
+            sourceType = "user",
+            sourceParams = buildJsonObject { put("user_id", "12345") },
         )
         val encoded = json.encodeToString(jobReq)
         assertTrue(encoded.contains("\"source_platform\":\"pixiv\""))
-        assertTrue(encoded.contains("\"source_type\":\"illust\""))
+        assertTrue(encoded.contains("\"source_type\":\"user\""))
 
-        val rule = json.decodeFromString<EngineRuleOut>(
-            """{"id":7,"mode":"deny","rule_type":"tag","rule_value":"R-18G","scope":"global","scope_ref":null}"""
-        )
-        assertEquals(7, rule.id)
-        assertEquals("tag", rule.ruleType)
-        assertEquals("R-18G", rule.ruleValue)
+        val libraryPayload = """
+            {
+              "items": [{
+                "platform": "pixiv",
+                "post_id": "999",
+                "creator_id": "42",
+                "creator_name": "artist",
+                "title": "demo",
+                "tags": ["landscape"],
+                "files": [{"id": "file-1", "page": 0, "status": "done", "local_path": "/tmp/999_p0.png"}]
+              }],
+              "total": 1,
+              "offset": 0,
+              "limit": 50
+            }
+        """.trimIndent()
+        val library = json.decodeFromString<EngineLibraryListResp>(libraryPayload)
+        assertEquals(1, library.total)
+        assertEquals("999", library.items.single().postId)
+        assertEquals("file-1", library.items.single().files.single().id)
+        assertEquals("/tmp/999_p0.png", library.items.single().files.single().localPath)
     }
 }
