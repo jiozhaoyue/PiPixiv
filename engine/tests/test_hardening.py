@@ -625,4 +625,105 @@ def test_openapi_schema_matches_committed_contract():
     generated = build_openapi_schema(BASE_CFG)
     assert generated == committed
     assert "/api/v1/jobs" in generated["paths"]
+    assert "/api/v1/rules" in generated["paths"]
+    assert "/api/v1/events" in generated["paths"]
     assert "/upstream/pixiv/{path}" in generated["paths"]
+    for path, methods in generated["paths"].items():
+        if not path.startswith("/api/v1/"):
+            continue
+        for method, spec in methods.items():
+            ok_schema = spec["responses"]["200"]["content"]["application/json"]["schema"]
+            assert ok_schema, f"missing typed response schema for {method.upper()} {path}"
+
+
+def test_server_library_pagination_rules_crud_and_events(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    cfg = {
+        **BASE_CFG,
+        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "lib.db"), "postgres_dsn": "", "mysql_dsn": ""},
+        "server": {"host": "127.0.0.1", "port": 4001, "role": "standalone", "cors_origins": []},
+    }
+    app = create_app(cfg, vault=TokenVault("k"))
+    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    with app.state.session_factory() as s:
+        p_old, f_old = ingest(
+            s,
+            PostDTO(
+                platform="pixiv",
+                post_id="old-fail",
+                creator_id="1",
+                title="OldFail",
+                post_type="illust",
+                page_count=1,
+                file_urls=("https://i.pximg.net/old.jpg",),
+            ),
+        )
+        p_new, f_new = ingest(
+            s,
+            PostDTO(
+                platform="pixiv",
+                post_id="new-ok",
+                creator_id="1",
+                title="NewOk",
+                post_type="illust",
+                page_count=1,
+                file_urls=("https://i.pximg.net/new.jpg",),
+            ),
+        )
+        p_old.updated_at = t0
+        f_old[0].status = "failed"
+        p_new.updated_at = t0 + timedelta(hours=1)
+        f_new[0].status = "downloaded"
+        s.commit()
+
+    with TestClient(app) as client:
+        # 过滤须发生在 SQL 分页之前：较旧的 failed 作品仍应在第 1 页命中且 total == 1
+        r_lib = client.get("/api/v1/library?file_status=failed&limit=1&offset=0")
+        assert r_lib.status_code == 200
+        lib_data = r_lib.json()
+        assert lib_data["total"] == 1
+        assert [it["post_id"] for it in lib_data["items"]] == ["old-fail"]
+
+        # 规则单条 CRUD 与重复/缺失错误码
+        r_add = client.post(
+            "/api/v1/rules",
+            json={"mode": "black", "rule_type": "tag", "rule_value": "ai-gen", "scope": "global"},
+        )
+        assert r_add.status_code == 200
+        rule_id = r_add.json()["id"]
+        assert client.post(
+            "/api/v1/rules",
+            json={"mode": "black", "rule_type": "tag", "rule_value": "ai-gen", "scope": "global"},
+        ).status_code == 409
+        r_list = client.get("/api/v1/rules?mode=black&scope=global")
+        assert r_list.status_code == 200 and len(r_list.json()) == 1
+        assert client.delete(f"/api/v1/rules/{rule_id}").json() == {"deleted": True, "id": rule_id}
+        assert client.delete(f"/api/v1/rules/{rule_id}").status_code == 404
+
+        # 非法规则格式应返回 400 而非 500
+        assert client.get("/api/v1/rules/export?fmt=nope").status_code == 400
+        assert client.post("/api/v1/rules/import", json={"fmt": "nope", "content": ""}).status_code == 400
+
+        # 事件轮询兜底应返回刚产生的规则事件
+        r_events = client.get("/api/v1/events?limit=10")
+        assert r_events.status_code == 200
+        kinds = [e["kind"] for e in r_events.json()["items"]]
+        assert "rules.added" in kinds and "rules.deleted" in kinds
+
+
+def test_pool_write_back_updates_last_refresh_at():
+    eng = _mem_engine()
+    sf = make_session_factory(eng)
+    vault = TokenVault("test-master-key", backend="aead")
+    with sf() as s:
+        pool = AccountPool(s, vault, BASE_CFG)
+        view = pool.register("acc-ts", "rt-1")
+        acc_before = pool.get(view.id)
+        assert acc_before is not None and acc_before.last_refresh_at is None
+        pool.write_back_token(view.id, "rt-2")
+        acc_after = pool.get(view.id)
+        assert acc_after is not None
+        assert acc_after.last_refresh_at is not None
+        assert acc_after.token_generation == 1
+        assert pool.get_refresh_token(view.id) == "rt-2"

@@ -124,20 +124,30 @@ def test_snapshot_text_only(tmp_path):
 def test_snapshot_physical_renames_dir(tmp_path):
     with _db()() as s:
         dto = PostDTO(platform="pixiv", post_id="1", creator_id="42", title="T", post_type="illust",
-                      page_count=1, tags=(), file_urls=("https://x/1.jpg",))
+                      page_count=1, tags=(), file_urls=("https://x/1.jpg",),
+                      meta={"creator_name": "Alice"})
         post, files = ingest(s, dto)
         from pixall.download.sidecar import creator_dir
-        d = creator_dir(str(tmp_path), "42")
+        d = creator_dir(str(tmp_path), "42", "Alice")
         import os
         os.makedirs(d, exist_ok=True)
         open(f"{d}/x.jpg", "w").close()
+        from sqlalchemy import select
+
         from pixall.core.ports import PostDTO as P
+        from pixall.storage.orm import File
         new = P(platform="pixiv", post_id="1", creator_id="42", title="T", post_type="illust",
-                page_count=2, tags=(), file_urls=("https://x/1.jpg", "https://x/2.jpg"))
+                page_count=2, tags=(), file_urls=("https://x/1_v2.jpg", "https://x/2.jpg"),
+                meta={"creator_name": "Alice"})
         assert detect_update(post, new, files) == "physical"
         assert apply_update(s, post, new, str(tmp_path)) == "physical"
         backups = [n for n in os.listdir(tmp_path) if "__backup_" in n]
-        assert backups  # 旧目录已改名备份
+        assert backups and any("Alice (42)__backup_1_" in n for n in backups)  # 按 old.creator_name 定位旧目录备份
+        synced = list(s.execute(select(File).where(File.post_id == post.id).order_by(File.page)).scalars())
+        assert [(f.page, f.url, f.status) for f in synced] == [
+            (0, "https://x/1_v2.jpg", "pending"),
+            (1, "https://x/2.jpg", "pending"),
+        ]
 
 
 # ---------- server ----------

@@ -44,17 +44,38 @@ def apply_update(session: Session, old: Post, dto: PostDTO, archive_root: str,
         session.commit()
         return action
 
-    # physical：旧目录改名备份 → 文件重置 pending
-    d = _dir(archive_root, old.creator_id, creator_name)
+    # physical：旧目录改名备份 → 更新/补齐页文件并全部重置 pending
+    resolved_name = creator_name or old.creator_name
+    d = _dir(archive_root, old.creator_id, resolved_name)
     if os.path.isdir(d):
         stamp = (old.updated_at or datetime.now(timezone.utc)).strftime("%Y%m%d")
         backup = f"{d}__backup_{old.post_id}_{stamp}"
         if not os.path.exists(backup):
             os.rename(d, backup)
-    for f in old_files:
-        f.status = "pending"
-        f.retry_count = 0
-        f.local_path = ""
+    by_page = {f.page: f for f in old_files}
+    if dto.file_urls:
+        for page, url in enumerate(dto.file_urls):
+            if page in by_page:
+                f = by_page[page]
+                f.url = url
+                f.status = "pending"
+                f.retry_count = 0
+                f.local_path = ""
+                f.last_error = ""
+            else:
+                session.add(File(post_id=old.id, page=page, url=url, status="pending"))
+        for page, f in by_page.items():
+            if page >= len(dto.file_urls):
+                f.status = "pending"
+                f.retry_count = 0
+                f.local_path = ""
+                f.last_error = ""
+    else:
+        for f in old_files:
+            f.status = "pending"
+            f.retry_count = 0
+            f.local_path = ""
+            f.last_error = ""
     session.commit()
-    upsert_post(session, dto)  # 刷新文本字段（幂等）
+    upsert_post(session, dto)  # 刷新文本与页数字段（幂等）
     return action

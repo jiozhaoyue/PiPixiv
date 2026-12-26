@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from pixall.accounts.health import HealthState, record_429, record_success, routable
 from pixall.accounts.vault import TokenVault, vault_from_config
-from pixall.storage.orm import Account
+from pixall.storage.orm import Account, utcnow
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ class AccountPool:
         acc.sealed_token = self.vault.seal(refresh_token)
         acc.token_masked = TokenVault.mask(refresh_token)
         acc.token_generation += 1
-        acc.last_refresh_at = acc.updated_at
+        acc.last_refresh_at = utcnow()
         self.session.commit()
 
     # ---------- 路由（FR-A1） ----------
