@@ -3,6 +3,11 @@ on:
   push:
     branches:
       - master
+    paths-ignore:
+      - 'engine/**'
+      - 'docs/**'
+      - '**/*.md'
+      - '.trellis/**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -12,7 +17,26 @@ on:
         default: "Generate release build"
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      has_keystore: ${{ steps.secrets.outputs.has_keystore }}
+      has_google_services: ${{ steps.secrets.outputs.has_google_services }}
+      has_sentry: ${{ steps.secrets.outputs.has_sentry }}
+    steps:
+      - id: secrets
+        env:
+          KEYSTORE_BASE_64: ${{ secrets.KEYSTORE_BASE_64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          echo "has_keystore=$([ -n "$KEYSTORE_BASE_64" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_google_services=$([ -n "$GOOGLE_SERVICES_JSON" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "has_sentry=$([ -n "$SENTRY_AUTH_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   android-foss:
+    needs: [ preflight ]
+    if: needs.preflight.outputs.has_keystore == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -61,6 +85,8 @@ jobs:
             app/release/foss/*.apk
 
   android-default:
+    needs: [ preflight ]
+    if: needs.preflight.outputs.has_keystore == 'true' && needs.preflight.outputs.has_google_services == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -122,6 +148,7 @@ jobs:
             app/build/outputs/mapping/release/mapping.txt
 
   desktop-linux:
+    needs: [ preflight ]
     # 原生识别库和 AppImage 验收使用同一套 glibc / libstdc++ 基线。
     runs-on: ubuntu-22.04
     steps:
@@ -141,6 +168,7 @@ jobs:
           cache-cleanup: on-success
 
       - name: Setup Sentry CLI
+        if: needs.preflight.outputs.has_sentry == 'true'
         run: python .github/scripts/setup-sentry-cli.py
 
       - name: Build Linux Distributions and Verify Desktop Tests
@@ -149,7 +177,12 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :build-logic:test :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
+        run: |
+          SENTRY_TASK=""
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            SENTRY_TASK=":desktopApp:uploadDesktopSentryMapping"
+          fi
+          ./gradlew :build-logic:test :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb $SENTRY_TASK :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
@@ -218,6 +251,7 @@ jobs:
           if-no-files-found: ignore
 
   desktop-windows:
+    needs: [ preflight ]
     runs-on: windows-latest
     steps:
       - name: Checkout Repository
@@ -236,6 +270,7 @@ jobs:
           cache-cleanup: on-success
 
       - name: Setup Sentry CLI
+        if: needs.preflight.outputs.has_sentry == 'true'
         run: python .github/scripts/setup-sentry-cli.py
 
       - name: Build Windows Distribution and Verify Desktop Tests
@@ -244,7 +279,13 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :build-logic:test :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
+        run: |
+          $argsList = @(":build-logic:test", ":desktopApp:packageReleaseMsi")
+          if ($env:SENTRY_AUTH_TOKEN) {
+            $argsList += ":desktopApp:uploadDesktopSentryMapping"
+          }
+          $argsList += @(":feature:login:jvmTest", ":composeApp:jvmTest", "--tests", "com.mrl.pixiv.di.InitializationJvmTest", "--tests", "com.mrl.pixiv.splash.LoginOptionScreenTest", "-Pdebug=false")
+          ./gradlew @argsList
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
@@ -281,6 +322,7 @@ jobs:
           if-no-files-found: ignore
 
   desktop-macos:
+    needs: [ preflight ]
     runs-on: macos-latest
     steps:
       - name: Checkout Repository
@@ -299,6 +341,7 @@ jobs:
           cache-cleanup: on-success
 
       - name: Setup Sentry CLI
+        if: needs.preflight.outputs.has_sentry == 'true'
         run: python .github/scripts/setup-sentry-cli.py
 
       - name: Build MacOS Distribution
@@ -307,7 +350,12 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseDmg :desktopApp:uploadDesktopSentryMapping -Pdebug=false
+        run: |
+          SENTRY_TASK=""
+          if [ -n "$SENTRY_AUTH_TOKEN" ]; then
+            SENTRY_TASK=":desktopApp:uploadDesktopSentryMapping"
+          fi
+          ./gradlew :desktopApp:packageReleaseDmg $SENTRY_TASK -Pdebug=false
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
@@ -326,6 +374,7 @@ jobs:
           path: desktopApp/build/compose/binaries/main-release/dmg/*.dmg
 
   ios:
+    needs: [ preflight ]
     runs-on: xcode-27
     env:
       RUSTUP_TOOLCHAIN: stable
@@ -380,6 +429,7 @@ jobs:
         run: xcodebuild -resolvePackageDependencies -onlyUsePackageVersionsFromResolvedFile -project PiPixiv.xcodeproj -scheme PiPixiv
 
       - name: Setup Sentry CLI
+        if: needs.preflight.outputs.has_sentry == 'true'
         run: python3 .github/scripts/setup-sentry-cli.py
 
       - name: Build iOS IPA
@@ -388,6 +438,7 @@ jobs:
         run: bash .github/scripts/build-ios-ipa.sh --variant Release --skip-package-updates
 
       - name: Upload iOS dSYMs to Sentry
+        if: needs.preflight.outputs.has_sentry == 'true'
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: pipixiv
