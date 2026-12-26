@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""基于 GitHub Actions 内置 GITHUB_TOKEN + 免费 GitHub Models 的自动 Feature PR 代码生成代理。"""
+"""基于 GitHub Actions 内置 GITHUB_TOKEN + 免费 GitHub Models 的自动 Feature PR 代码生成代理（含零成本确定性兜底）。"""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ DEFAULT_MODELS = [
     "openai/gpt-4.1-mini",
     "openai/gpt-4o-mini",
     "meta/llama-3.3-70b-instruct",
+    "microsoft/phi-4",
 ]
 
 
@@ -62,7 +63,7 @@ def call_github_models(
     models: list[str] | None = None,
     timeout: int = 60,
 ) -> tuple[str, str]:
-    last_err: Exception | None = None
+    errors: list[str] = []
     for model in models or DEFAULT_MODELS:
         payload = json.dumps(
             {
@@ -79,19 +80,51 @@ def call_github_models(
                 "Authorization": f"Bearer {token}",
                 "Content-Type": "application/json",
                 "Accept": "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
                 "User-Agent": "PiPixiv-Free-PR-Agent/1.0",
             },
             method="POST",
         )
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+                raw_text = resp.read().decode("utf-8", errors="replace").strip()
+                if not raw_text:
+                    errors.append(f"{model}: empty body (HTTP {resp.status})")
+                    continue
+                data = json.loads(raw_text)
                 content = data["choices"][0]["message"]["content"]
                 return model, content
-        except (urllib.error.HTTPError, urllib.error.URLError, KeyError, IndexError, TimeoutError) as exc:
-            last_err = exc
+        except (
+            urllib.error.HTTPError,
+            urllib.error.URLError,
+            json.JSONDecodeError,
+            KeyError,
+            IndexError,
+            TimeoutError,
+            ValueError,
+        ) as exc:
+            errors.append(f"{model}: {exc}")
             continue
-    raise RuntimeError(f"All GitHub Models candidates failed: {last_err}")
+    raise RuntimeError("; ".join(errors))
+
+
+def build_deterministic_scaffold(issue_number: str, issue_title: str, issue_body: str, reason: str) -> dict[str, Any]:
+    path = f"docs/features/issue-{issue_number}-plan.md"
+    content = (
+        f"# Feature #{issue_number}: {issue_title}\n\n"
+        f"> 本草稿由免费 GitHub Actions 自动建分支并生成初始特性方案（模型回退原因：`{reason}`）。\n\n"
+        f"## 原始需求与生态对标\n\n"
+        f"{issue_body.strip()}\n\n"
+        f"## 实现拆解\n\n"
+        f"1. 数据模型与状态定义（`:common:data` / `engine/src/pixall/`）\n"
+        f"2. 接口与仓库层实现（`:common:datasource-remote` / `:common:repository`）\n"
+        f"3. 界面交互与多语言文案（`:feature/*` + `:lib_strings`，通过 `scripts/check_localizations.py`）\n"
+        f"4. 自动化单测与回归验证（`KMP Fast Checks` + `Engine CI`）\n"
+    )
+    return {
+        "summary": f"自动创建 Issue #{issue_number} 的特性实现方案与 Draft PR 脚手架（零外部付费额度）。",
+        "files": [{"path": path, "content": content}],
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -122,21 +155,27 @@ def main(argv: list[str] | None = None) -> int:
         f"规则：严禁修改 .github/workflows/、gradle 签名或无关文件。"
     )
 
-    model_used, raw = call_github_models(
-        token=token,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
-    parsed = extract_json_object(raw)
-    files = parsed.get("files") or []
-    written = safe_write_files(args.repo_root, files)
-    summary = str(parsed.get("summary") or f"由免费 GitHub Models ({model_used}) 自动生成").strip()
+    try:
+        model_used, raw = call_github_models(
+            token=token,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        )
+        parsed = extract_json_object(raw)
+        if not parsed.get("files"):
+            raise ValueError("Model returned empty files list")
+    except Exception as exc:  # noqa: BLE001
+        model_used = "github-actions-scaffold-fallback"
+        parsed = build_deterministic_scaffold(args.issue_number, args.issue_title, args.issue_body, str(exc))
+
+    written = safe_write_files(args.repo_root, parsed.get("files") or [])
+    summary = str(parsed.get("summary") or f"由 {model_used} 自动生成").strip()
 
     if args.summary_out:
         args.summary_out.write_text(
-            f"模型：`{model_used}`\n\n{summary}\n\n变更文件：\n" + "\n".join(f"- `{p}`" for p in written) + "\n",
+            f"引擎：`{model_used}`\n\n{summary}\n\n变更文件：\n" + "\n".join(f"- `{p}`" for p in written) + "\n",
             encoding="utf-8",
         )
     print(f"MODEL={model_used} WRITTEN={len(written)}")

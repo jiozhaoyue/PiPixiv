@@ -59,6 +59,13 @@ class AccountPreferenceSplitTest {
                 paletteStyle = AppPaletteStyle.FIDELITY.name,
                 amoledDark = true,
             ),
+            engineSettings = EngineSettings(
+                enabled = true,
+                baseUrl = "http://192.168.1.2:8787",
+                bearerToken = "fixture-token",
+                delegateDownloads = true,
+                syncMuteRules = true,
+            ),
         )
         val defaults = json.encodeToJsonElement(UserPreference.serializer(), UserPreference()).jsonObject
         val populated = json.encodeToJsonElement(UserPreference.serializer(), preference).jsonObject

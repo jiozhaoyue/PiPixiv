@@ -36,6 +36,7 @@ data class DevicePreference(
     val appApiProxyHost: String = "",
     val desktopUiScale: Float = DESKTOP_UI_SCALE_DEFAULT,
     val appearance: AppearanceSettings = AppearanceSettings(),
+    val engineSettings: EngineSettings = EngineSettings(),
 )
 
 @Serializable
@@ -70,6 +71,7 @@ fun UserPreference.toDevicePreference() = DevicePreference(
     appApiProxyHost = appApiProxyHost,
     desktopUiScale = desktopUiScale,
     appearance = appearance,
+    engineSettings = engineSettings,
 )
 
 fun UserPreference.toAccountPreference() = AccountPreference(
@@ -105,4 +107,5 @@ fun DevicePreference.toUserPreference(account: AccountPreference) = UserPreferen
     appApiProxyHost = appApiProxyHost,
     desktopUiScale = desktopUiScale,
     appearance = appearance,
+    engineSettings = engineSettings,
 )
