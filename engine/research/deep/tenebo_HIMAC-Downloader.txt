@@ -1,0 +1,23 @@
+===== META =====
+{"archived":false,"description":null,"full_name":"tenebo/HIMAC-Downloader","homepage":"","language":null,"license":null,"pushed_at":"2025-01-24T23:01:51Z","stars":230,"topics":["downloader","gui","macos","manga","pixiv","twitch","twitter","youtube","youtube-dl"]}
+
+===== README (first 9000 chars) =====
+# HIMAC Downloader
+[![GitHub release](https://img.shields.io/github/release/tenebo/Hitomi-Downloader-Mac.svg?logo=github)](https://github.com/tenebo/Hitomi-Downloader-Mac/releases/latest)
+[![GitHub downloads](https://img.shields.io/github/downloads/tenebo/Hitomi-Downloader-Mac/latest/total.svg?logo=github)](https://github.com/tenebo/Hitomi-Downloader-Mac/releases/latest)
+[![GitHub downloads](https://img.shields.io/github/downloads/tenebo/Hitomi-Downloader-Mac/total.svg?logo=github)](https://github.com/tenebo/Hitomi-Downloader-Mac/releases)
+
+[Original work by KurtBestor](https://github.com/KurtBestor/HitomiDownloader/)
+
+porting by Tenebo
+
+[!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/tenebo)
+
+#### Bugs
+* buffer issue
+
+#### Unsupported
+* always top
+* Torrent download
+* Chrome Extension Link
+* Bypass DPI

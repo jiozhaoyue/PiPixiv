@@ -1,0 +1,125 @@
+===== META =====
+{"archived":false,"description":"Pixiv第三方Android客户端","full_name":"CeuiLiSA/Pixiv-Shaft","homepage":"","language":"Kotlin","license":"GPL-2.0","pushed_at":"2026-11-12T05:21:44Z","stars":8313,"topics":["android-app","google-play","material-ui","pixiv"]}
+
+===== README (first 9000 chars) =====
+<div align="center">
+
+<a href="https://pixshaft.com" title="pixshaft.com — the Shaft website">
+  <img src="snap/pixshaft/hero-en.svg" alt="Shaft — the whole of Pixiv, in your pocket" width="100%">
+</a>
+
+<br>
+
+[![GitHub Stars](https://img.shields.io/github/stars/CeuiLiSA/Pixiv-Shaft?style=for-the-badge&logo=github&color=f5c842)](https://github.com/CeuiLiSA/Pixiv-Shaft/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/CeuiLiSA/Pixiv-Shaft?style=for-the-badge&logo=github&color=8ac6d1)](https://github.com/CeuiLiSA/Pixiv-Shaft/network/members)
+[![GitHub Release](https://img.shields.io/github/v/release/CeuiLiSA/Pixiv-Shaft?style=for-the-badge&logo=android&color=3ddc84)](https://github.com/CeuiLiSA/Pixiv-Shaft/releases/latest)
+[![License](https://img.shields.io/github/license/CeuiLiSA/Pixiv-Shaft?style=for-the-badge&color=blue)](./LICENSE)
+
+[![Build Status](https://img.shields.io/github/actions/workflow/status/CeuiLiSA/Pixiv-Shaft/gradle.yml?style=flat-square&label=build)](https://github.com/CeuiLiSA/Pixiv-Shaft/actions)
+[![Issues](https://img.shields.io/github/issues/CeuiLiSA/Pixiv-Shaft?style=flat-square&color=brightgreen)](https://github.com/CeuiLiSA/Pixiv-Shaft/issues)
+[![Issues Closed](https://img.shields.io/github/issues-closed/CeuiLiSA/Pixiv-Shaft?style=flat-square&color=9466ff)](https://github.com/CeuiLiSA/Pixiv-Shaft/issues?q=is%3Aissue+is%3Aclosed)
+[![Last Commit](https://img.shields.io/github/last-commit/CeuiLiSA/Pixiv-Shaft?style=flat-square)](https://github.com/CeuiLiSA/Pixiv-Shaft/commits)
+[![Code Size](https://img.shields.io/github/languages/code-size/CeuiLiSA/Pixiv-Shaft?style=flat-square)](https://github.com/CeuiLiSA/Pixiv-Shaft)
+[![Top Language](https://img.shields.io/github/languages/top/CeuiLiSA/Pixiv-Shaft?style=flat-square&color=7f52ff)](https://github.com/CeuiLiSA/Pixiv-Shaft)
+[![Contributors](https://img.shields.io/github/contributors/CeuiLiSA/Pixiv-Shaft?style=flat-square&color=orange)](https://github.com/CeuiLiSA/Pixiv-Shaft/graphs/contributors)
+[![Downloads](https://img.shields.io/github/downloads/CeuiLiSA/Pixiv-Shaft/total?style=flat-square&color=e74c3c)](https://github.com/CeuiLiSA/Pixiv-Shaft/releases)
+
+**PixShaft (Shaft)** is an open-source third-party Pixiv client for Android — illustrations, manga, novels, rankings, FANBOX and pixiv COMIC, all in one app. Material You, fluid, and it doesn't feel third-party at all.
+
+[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" width="200">](https://play.google.com/store/apps/details?id=ceui.pixiv.pshaft)
+&nbsp;&nbsp;
+[<img src="https://img.shields.io/badge/GitHub-Releases-181717?style=for-the-badge&logo=github" alt="GitHub Releases">](https://github.com/CeuiLiSA/Pixiv-Shaft/releases/latest)
+&nbsp;&nbsp;
+[<img src="https://img.shields.io/badge/🌐_Website-pixshaft.com-7c5cff?style=for-the-badge" alt="Website">](https://pixshaft.com)
+&nbsp;&nbsp;
+[<img src="https://img.shields.io/badge/💗_Sponsor-爱发电-946ce6?style=for-the-badge" alt="Sponsor on Afdian">](https://afdian.com/a/pixshaft)
+
+<sub>Android 7.0+ · direct connection in mainland China · free, open source, no ads</sub>
+
+---
+
+**English** | [简体中文](./README/README.zh-CN.md) | [日本語](./README/README.ja.md)
+
+</div>
+
+> [!NOTE]
+> This is an unofficial third-party client for [Pixiv](https://www.pixiv.net). All illustrations, manga, and novel works are copyrighted by their respective creators or Pixiv. This project is open-source for learning and communication purposes only.
+
+<br>
+
+<div align="center">
+  <img src="snap/pixshaft/capabilities-en.svg" alt="Built for browsing Pixiv — illustrations, manga, novels, rankings, PixiVision, FANBOX, pixiv COMIC, trending tags, following feed, ugoira interpolation, GIF/MP4, batch download, resumable downloads, reverse image search, watch later, local library, network self-check, image mirrors, tablet two-pane, multi-account, custom accent color, dark mode, Material You" width="100%">
+</div>
+
+## ✨ Features
+
+### A Pixiv client that can actually keep up
+From browsing and discovery to downloads and bookmarks, from FANBOX to pixiv COMIC — everything you'd want to do on Pixiv, done properly.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+#### 🎯 A feed made for you
+Personalised illustration, manga and novel recommendations, trending tags refreshed in real time — every pull-to-refresh is a new surprise.
+
+#### 🏆 Rankings & chart hub
+Daily / weekly / monthly rankings with a date picker to revisit any day; the Discover tab adds bookmark charts, AI charts, charts by era, wallpaper charts, tag zones and artist charts.
+
+#### 🔍 Powerful search & filters
+Six sort orders, upload period, bookmark-count range, aspect ratio and resolution, a three-way AI switch — and sorting by popularity **without** Pixiv Premium.
+
+#### 🖼️ Reverse image search
+SauceNAO / TinEye / IQDB / Ascii2D, one tap to find the source.
+
+#### 🎁 FANBOX & pixiv COMIC
+Native FANBOX: post feed, recommended creators, full post bodies and plans — no more hand-off to the browser; the pixiv COMIC home lives in the app too. One account, everything connected.
+
+#### 📖 Novel reader · local library
+Series, chapters, bookmarks and a progress percentage, with related illustrations mixed in automatically; point it at a folder to read local txt files, and bookmarking saves the whole novel as TXT.
+
+</td>
+<td width="50%" valign="top">
+
+#### 👥 Fast multi-account switching
+Follows, DMs, bookmarks — hop freely between accounts.
+
+#### ⬇️ Batch download · resumable
+Queue a whole set at once and pick up from where a flaky network dropped it; batch-rename with naming templates, export captions alongside, or hand the jobs to aria2 on your NAS.
+
+#### 🙈 Mute settings
+Manage by tag and by artist separately, or mute a single work in place — cards get blurred and one tap reveals them.
+
+#### 🔖 Watch later
+Long-press a card to stash it. Purely local, never reported — collect a batch and browse at leisure.
+
+#### 📡 Network self-check · painless direct connection
+Built-in network test page: DNS, App API, web endpoints and a real image download are checked one by one, and IPv6 pollution gets called out on the spot. Slow? Switch images to pixiv.cat / pixiv.re / pixiv.nl or your own reverse proxy, or use your own App API proxy.
+
+#### ⚡ Instant cold start · local first
+Home recommendations, rankings and latest works open instantly from the last snapshot while the network refreshes quietly in the background; bookmarks and follows go into a persistent queue so a tap while offline is never lost.
+
+</td>
+</tr>
+</table>
+
+## 📱 Interface
+
+### Every screen, polished
+Real-device captures — what you see here is exactly what you get when you open the app.
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="snap/pixshaft/frames/home.webp" width="300" alt="Home — recommendations and rankings in one screen"><br><b>Home</b><br><sub>Recommendations & rankings, one screen away</sub><br><sub>Personalised feed · Rankings carousel · One-tap bookmark</sub></td>
+<td align="center" width="33%"><img src="snap/pixshaft/frames/detail.webp" width="300" alt="Artwork detail — high-resolution viewing"><br><b>Viewer</b><br><sub>High-res viewing, every detail</sub><br><sub>Multi-page fold · Download / bookmark / comment capsule · Load original · Reverse search</sub></td>
+<td align="center" width="33%"><img src="snap/pixshaft/frames/filters.webp" width="300" alt="Search filters"><br><b>Search</b><br><sub>Exactly what you're looking for</sub><br><sub>Six sort orders · Bookmark-count range · AI three-way · Safe only</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="snap/pixshaft/frames/profile.webp" width="300" alt="Artist profile"><br><b>Artist</b><br><sub>Step into the artist's world</sub><br><sub>Advanced tag search · Works / bookmarks nav · Add to home screen</sub></td>
+<td align="center"><img src="snap/pixshaft/frames/gallery.webp" width="300" alt="Artist works wall"><br><b>Works wall</b><br><sub>Illustrations, manga and novels, tab by tab</sub><br><sub>Waterfall gallery · Bookmark from the card · Manga series</sub></td>
+<td align="center"><img src="snap/pixshaft/frames/discover.webp" width="300" alt="Discover — features, columns and chart hub"><br><b>Discover</b><br><sub>Features, columns & chart hub</sub><br><sub>Manga / novel columns · PixiVision · Trending tags · Chart hub</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="snap/pixshaft/frames/tags.webp" width="300" alt="Trending tags"><br><b>Trending tags</b><br><sub>Live trends, with cover previews</sub><br><sub>Real-time tags · Cover preview · One tap in</sub></td>
+<td align="center"><img src="snap/pixshaft/frames/download.webp" width="300" alt="Download queue"><br><b>Downloads</b><br><sub>Batch download · queue management</sub><br><sub>Batch queue · Resumable · Caption export · Batch rename · aria2 remote</sub></td>
+<td align="cent

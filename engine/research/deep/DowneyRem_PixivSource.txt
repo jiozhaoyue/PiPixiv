@@ -1,0 +1,154 @@
+===== META =====
+{"archived":false,"description":"最好的 Pixiv 第三方小说阅读器——开源阅读 + Pixiv 书源 / Legado with Pixiv BookSource, the Best Third-Party Novel Reader for Pixiv","full_name":"DowneyRem/PixivSource","homepage":"https://pixivsource.pages.dev","language":"JavaScript","license":null,"pushed_at":"2026-11-14T06:26:03Z","stars":1132,"topics":["android","legado","legado3","novel","pixiv","reader"]}
+
+===== README (first 9000 chars) =====
+### 🔠 [English](README.en.md) 🀄️ [繁體中文](README.zh-TW.md)
+
+<div align="center">
+<img width="256" src="doc/zh-CN/pic/BookSourcePixiv.png" alt="Pixiv BookSource"/>
+
+## 🅿️ [开源阅读](https://github.com/Luoyacheng/legado-E) Pixiv 书源
+### 🏠 [书源官网](https://pixivsource.pages.dev) 📖 [使用指南](https://pixivsource.pages.dev/BetterExperience) ✈️ 频道 [@PixivSource](https://t.me/PixivSource)
+### ☕️ [Pixiv 书源项目 打赏名单](https://pixivsource.pages.dev/Sponsor)
+</div>
+
+
+## ✨ [臻享阅读：最好的 Pixiv 第三方小说阅读器——开源阅读 + Pixiv 书源](https://pixivsource.pages.dev/BetterExperience)
+## ⚡️ [快速开始](https://pixivsource.pages.dev/QuickStart)：[下载阅读](https://pixivsource.pages.dev/QuickStart#Download)➡️[导入书源](https://pixivsource.pages.dev/QuickStart#ImportSources)➡️[登录账号](https://pixivsource.pages.dev/QuickStart#LoginAccount)➡️[阅读设置](https://pixivsource.pages.dev/QuickStart#LegadoSettings)➡️[开始使用](https://pixivsource.pages.dev/Pixiv#All)
+
+
+## 📖 书源功能 `.JSON` || `.JS` 书源详见 [bookSourceJS](src/bookSourceJS)
+| 书源    | 状态 | 支持 Ｐ站 特性 | 实现 阅读 功能 |
+| ------ | --- | ------------ | ----------- |
+| Pixiv  | ✅ | ✅ 单篇 ✅ 系列 ✅ 插图 | ✅ 搜索 ✅ 发现 ✅ 添加网址 |
+| Linpx  | ✅ | ✅ 单篇 ✅ 系列 ✅ 插图 | ✅ 搜索 ✅ 发现 ✅ 添加网址 |
+| 兽人小说 | ✅ | ✅ 单篇 ✅ 系列 ✅ 插图 | ✅ 搜索 ✅ 发现 ✅ 添加网址 |
+
+
+<details><summary> 🆚 功能对比 </summary>
+
+## 🆚 [功能对比](https://pixivsource.pages.dev/Comparison)（与 Pixiv App）
+### 📖 阅读体验
+| 功能 | Pixiv App | Pixiv 书源 |
+| :--- | :--- | :--- |
+| 📚 **小说书架** | ❌ 无 | ✅ [支持](https://pixivsource.pages.dev/BetterExperience#ShelfPage) |
+| 💾 **离线阅读** | ❌ 无 | ✅ [支持](https://pixivsource.pages.dev/LegadoTips#OfflineCache) |
+| 🀄️ **繁简通搜** | ❌ 无 | ✅ [支持](https://pixivsource.pages.dev/Pixiv#ConvertChinese) |
+| 🔀 **繁简转换** | ❌ 无 | ✅ [支持](https://pixivsource.pages.dev/LegadoTips#ConvertChinese) |
+| 🔢 **阅读进度** | ☑️ 仅限系列 | ✅ 单篇和系列 |
+| 📜 **阅读记录** | 💰 会员功能 | ✅ 支持 |
+| 🍃 **纯净无广** | 💰 会员功能 | ✅ 纯净无广 |
+
+
+### 🚫 小说过滤
+| 功能 | Pixiv App | Pixiv 书源 |
+| :--- | :--- | :--- |
+| 👤️ **屏蔽作者** | 💰 会员功能 | 🆓 [免费支持](https://pixivsource.pages.dev/Pixiv#BlockAuthor) |
+| 🏷️ **屏蔽标签** | 💰 会员功能 | 🆓 [免费支持](https://pixivsource.pages.dev/Pixiv#BlockWords) |
+| 📝 **屏蔽描述** | ❌ 无 | ✅ [支持](https://pixivsource.pages.dev/Pixiv#BlockWords) |
+| ❤️ **隐藏喜欢** | ❌ 无 | ✅ [支持](https://pixivsource.pages.dev/Pixiv#HideNovels) |
+| 📜 **隐藏追更** | ❌ 无 | ✅ [支持](https://pixivsource.pages.dev/Pixiv#HideNovels) |
+</details>
+
+
+<details><summary> 🚀 导入书源 </summary>
+
+## 🚀 导入书源（`.JSON`）
+| 源名称 | jsDelivr | Github |
+| ----- | -------- | ------ |
+| Pixiv 书源   | [一键导入](https://pixivsource.pages.dev/Import?src=https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/pixiv.json) | [一键导入](https://pixivsource.pages.dev/Import?src=https://raw.githubusercontent.com/DowneyRem/PixivSource/main/pixiv.json) |
+| Linpx 书源   | [一键导入](https://pixivsource.pages.dev/Import?src=https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/linpx.json) | [一键导入](https://pixivsource.pages.dev/Import?src=https://raw.githubusercontent.com/DowneyRem/PixivSource/main/linpx.json) |
+| BTSRK 订阅源 | [一键导入](https://pixivsource.pages.dev/Import?src=https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/btsrk.json) | [一键导入](https://pixivsource.pages.dev/Import?src=https://raw.githubusercontent.com/DowneyRem/PixivSource/main/btsrk.json) |
+
+
+## 🚀 导入书源（`.JS`）；详见 [bookSourceJS](src/bookSourceJS)
+| 书源名称 | jsDelivr | Github |
+| ----- | -------- | ------ |
+| 🦊 Linpx | [一键导入](https://pixivsource.pages.dev/Import?src=https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/src/bookSourceJS/linpx.js) | [一键导入](https://pixivsource.pages.dev/Import?src=https://raw.githubusercontent.com/DowneyRem/PixivSource/main/src/bookSourceJS/linpx.js) |
+| 🐯 兽人小说 | [一键导入](https://pixivsource.pages.dev/Import?src=https://cdn.jsdelivr.net/gh/DowneyRem/PixivSource@main/src/bookSourceJS/furryNovel.js) | [一键导入](https://pixivsource.pages.dev/Import?src=https://raw.githubusercontent.com/DowneyRem/PixivSource/main/src/bookSourceJS/furryNovel.js) |
+</details>
+
+
+<details><summary> 🐞 调试书源 </summary>
+
+###  🐞 [调试书源](https://pixivsource.pages.dev/TroubleShoot#DebugSource)
+#### 1.阅读内部调试
+我的 - 书源管理 - 编辑书源 - 调试 - 输入内容
+
+| 调试区域 | 输入内容 |
+|--------|---------|
+| 搜索 | 搜索相应关键词 |
+| 发现 | `::https://www.pixiv.net/ajax/top/novel` |
+| 详情 | `https://www.pixiv.net/novel/show.php?id=123` |
+| 目录 | `++https://www.pixiv.net/novel/show.php?id=123` |
+| 正文 | `--https://www.pixiv.net/novel/show.php?id=123` |
+
+- 提交 小说相关错误时，最好附加其调试信息
+</details>
+
+
+## 🌐 订阅源
+<details><summary> 🐲 btsrk 订阅源 </summary>
+
+### 🐲 btsrk 订阅源：快速导入小说网站等订阅
+<table>
+<th> btsrk 订阅源 </th> <th> 订阅源功能 </th>
+<tr>
+  <td> 1️⃣ <a href="https://www.pixiv.net/novel">Pixiv 小说</a></td>
+  <td rowspan="3"> ✅ 添加小说<br>✅ 导入书源<br>✅ 登录界面 <br></td>
+</tr>
+<tr><td> 2️⃣ <a href="https://www.linpx.ink">Linpx 林匹克斯</a></td></tr>
+<tr><td> 3️⃣ <a href="https://www.furrynovel.com">兽人控小说站</a></td></tr>
+
+<tr>
+  <td> 4️⃣ <a href="https://pixivsource.pages.dev">Pixiv 书源 官网</a></td>
+  <td rowspan="2"> ✅ 快速导入<br>📖 阅读资源</td>
+</tr>
+<tr><td> 5️⃣ <a href="https://pixivsource.pages.dev/Import">一键导入</a></td>
+
+<tr>
+  <td> 6️⃣ <a href="https://furrygames.top/zh-cn/list.html">兽人控游戏索引</a></td>
+  <td  rowspan="4">✅ 快速访问<br>🐺 兽人网站</td>
+</tr>
+<tr><td> 7️⃣ <a href="https://kemono.games/zh-Hans">兽人控游戏库</a></td></tr>
+<tr><td> 8️⃣ <a href="https://www.furryeventchina.com">兽展日历</a></td></tr>
+<tr><td> 9️⃣ <a href="https://www.furryfusion.net">兽聚汇总</a></td></tr>
+</table>
+</details>
+
+
+<details><summary> 📚 books 订阅源 </summary>
+
+### 📚 books 订阅源：快速导入阅读书源、订阅源等资源
+| 名称           | 网址链接                                       |
+| ------------- | --------------------------------------------- |
+| 一键导入　　　   | https://pixivsource.pages.dev/Import          |
+| 源仓库　　　　   | https://www.yckceo.com/yuedu/index/index.html |
+| Yiove 书源仓库　| https://shuyuan.yiove.com                     |
+| 喵公子书源管理　 | https://yuedu.miaogongzi.net/gx.html          |
+| 聚合搜索       | 诸多搜索引擎 |
+| 阅读使用说明    | https://www.yuque.com/legado/wiki |
+</details>
+
+
+<details><summary> 📄 import 订阅源 </summary>
+
+### 📄 import 订阅源：导入本项目整理的书源、订阅源等
+| 名称         | 相关网址                                                                     |
+| ------------ | --------------------------------------------------------------------------- |
+| 通用书源　　　 | https://raw.githubusercontent.com/DowneyRem/PixivSource/main/normal.json   |
+| 聚合搜索　　　 | https://raw.githubusercontent.com/DowneyRem/PixivSource/main/books.json    |
+| 书源订阅　　　 | https://raw.githubusercontent.com/DowneyRem/PixivSource/main/import.json   |
+| Pixiv目录规则 | https://raw.githubusercontent.com/DowneyRem/PixivSource/main/pixivToc.json |
+
+- **[通用书源](https://github.com/bushixuanqi/book-source)** ：是不世玄奇 为网文网站编写的通用书源，用搜索引擎获取全网小说。
+- **[聚合搜索](https://legado.cn/thread-3723-1-1.html)** ：是不世玄奇 制作的聚合多个搜索引擎的订阅源，需要配合 **[通用书源](http://yuedu.miaogongzi.net/gx.html)** 使用。(集入 books 订阅源)
+- **[书源订阅](https://gitee.com/feiniao6/yd)** ：是Thomas喲 制作的第三方规则订阅，旨在快速导入书源/订阅源。(已修改)
+- **[Pixiv 目录规则](https://akaito.xyz/post/Legado)** ：是[一片痴心俱成灰](https://akaito.xyz/post/Legado) 为 Pixiv 本地小说制作的目录规则
+</details>
+
+
+## 🗃 杂类
+### 🌱 [项目起源：为了更好的阅读体验](https://pixivsource.pages.dev/Beginning)
+### ☕️ [支持开发](https://pixivsource.pages.dev/Sponsor)
+### 🔌 [Pixiv Web Api](https://pix

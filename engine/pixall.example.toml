@@ -1,0 +1,35 @@
+# PixAll 用户配置模板（复制为 pixall.toml 使用，pixall.toml 已在 .gitignore 中排除）
+# PixAll user configuration template (copy to pixall.toml; gitignored by default)
+#
+# 优先级 / Precedence: CLI > PIXALL_* 环境变量 > ./pixall.toml > ~/.config/pixall/config.toml > defaults.toml
+
+[engine]
+scheduling_strategy = "round_robin"   # fifo | shortest_job_first | round_robin
+download_workers = 3
+max_retries = 3
+
+[naming]
+template = "{post_id}_p{page}"
+dir_template = "{creator_id}_{creator_name}"
+
+[net]
+timeout_seconds = 30
+channel = "auto"                      # auto | sni_direct | reverse_proxy | proxy
+proxy_url = ""                        # 例 / e.g.: http://127.0.0.1:7890
+
+[risk]
+profile = "standard"                  # conservative | standard | aggressive
+
+[storage]
+backend = "sqlite"                    # sqlite | postgresql | mysql
+sqlite_path = "pixall.db"
+# postgres_dsn = "postgresql+psycopg://user:pass@localhost/pixall"
+# mysql_dsn = "mysql+pymysql://user:pass@localhost/pixall"
+
+[server]
+host = "127.0.0.1"
+port = 4001
+
+[postproc]
+ugoira_format = "webm"                # webm | gif | webp | apng | mp4 | none
+ffmpeg_bin = "ffmpeg"

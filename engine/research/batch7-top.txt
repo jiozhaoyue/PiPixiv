@@ -1,0 +1,17 @@
+  1381 Decimation/SmartImage [C#] Reverse image search tool (SauceNao, IQDB, Ascii2D, trace.moe, and more)
+   914 flexbooru/flexbooru [Kotlin] A booru client for Android, support Danbooru, Moebooru, Gelbooru, Shimmie, etc.
+   738 kitUIN/PicImageSearch [Python] 整合图片识别 API，用于以图搜源 / Aggregator for Reverse Image Search API
+   199 eggplants/get-pixivpy-token [Python] Get your Pixiv token easily (for running upbit/pixivpy)
+   183 StarWishsama/Comet-Bot [Kotlin] ☄ 支持多 IM 平台的机器人
+   167 666wcy/search_photo-telegram-bot-heroku [Python] 一个可以部署在heroku上的搜图机器人
+   160 luk1337/SauceNAO [Kotlin] Unofficial SauceNAO client for Android.
+   154 mixmoe/HikariSearch [Vue] 一款动漫图片搜索引擎聚合网站, 基于 Cloudflare 提供的 Pages Function. / A collection of anime image search eng
+   142 Nachtalb/reverse_image_search_bot [Python] Image Reverse Search Bot🕵️‍♂️🔍: A handy Telegram bot for reverse image searches on images,
+   139 lgc-NB2Dev/YetAnotherPicSearch [Python] Yet another picture search plugin for nonebot2
+   105 ncaq/dic-nico-intersection-pixiv [Haskell] ニコニコ大百科とピクシブ百科事典の共通部分のIME辞書
+   104 ClarityCafe/Sagiri [TypeScript] Simple, lightweight, and easy to use SauceNAO API wrapper for Node.JS.
+   103 nostrenz/hatate-iqdb-tagger [C#] Search and tag images using IQDB or SauceNAO to be imported into Hydrus.
+    75 reluce/szurubooru-toolkit [Python] Python package and script collection to manage your szurubooru image board.
+    74 nomnoms12/saucenao_api [Python] Wrapper for SauceNAO JSON API
+    66 fixator10/Fixator10-Cogs [Python] Cogs for Red-DiscordBot. Including port of Stevy's V2 leveler.
+    62 jacklul/e621-Batch-Reverse-Search [PHP] Perform reverse search for all images in a directory (using e621.net/iqdb_queries, saucena

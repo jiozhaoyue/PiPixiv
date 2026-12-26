@@ -1,0 +1,336 @@
+===== META =====
+{"archived":false,"description":"Promise base pixiv API client","full_name":"akameco/pixiv-app-api","homepage":"https://www.npmjs.com/package/pixiv-app-api","language":"TypeScript","license":"MIT","pushed_at":"2023-01-05T16:15:48Z","stars":225,"topics":["pixiv","pixiv-api","pixiv-client"]}
+
+===== README (first 9000 chars) =====
+# pixiv-app-api
+
+[![styled with prettier](https://img.shields.io/badge/styled_with-prettier-ff69b4.svg)](https://github.com/prettier/prettier)
+[![All Contributors](https://img.shields.io/badge/all_contributors-11-orange.svg?style=flat-square)](#contributors-)
+
+> Promise based pixiv API client
+
+<img src="media/image.jpg" width=200>
+
+Inspired by [upbit/pixivpy: Pixiv API for Python](https://github.com/upbit/pixivpy).
+
+## Features
+
+- Promise based
+- Converts the output json keys to camelCase
+- Converts the parameters to snakeCase
+- Supports API without login
+
+## Install
+
+```
+$ npm install --save pixiv-app-api
+```
+
+## Usage
+
+```js
+import PixivAppApi from 'pixiv-app-api' //const PixivAppApi = require("pixiv-app-api")
+import pixivImg from 'pixiv-img' //const pixivImg = require("pixiv-img")
+const pixiv = new PixivAppApi(process.env.NAME, process.env.PASSWORD, {
+  camelcaseKeys: true,
+})
+
+;(async () => {
+  await pixiv.login()
+  const json = await pixiv.searchIllust('艦これ10000users入り')
+  await pixivImg(json.illusts[0].imageUrls.large)
+  console.log('finish')
+})()
+```
+
+## Typescript
+
+All functions will return either a camelCaseType or a snake_case_type depending on the value of `camelcaseKeys`.
+For example:
+
+```ts
+//const pixiv = new PixivAppApi(process.env.NAME, process.env.PASSWORD, {camelcaseKeys: true})
+interface PixivClient = {
+  accessToken: string
+  expiresIn: number
+  tokenType: string
+  scope: string
+  refreshToken: string
+  user: PixivClientUser
+  deviceToken: string
+}
+
+//const pixiv = new PixivAppApi(process.env.NAME, process.env.PASSWORD, {camelcaseKeys: false})
+interface Pixiv_Client = {
+  access_token: string
+  expires_in: number
+  token_type: string
+  scope: string
+  refresh_token: string
+  user: Pixiv_Client_User
+  device_token: string
+}
+```
+
+## API
+
+#### `constructor(username?: string, password?: string, options? {camelcaseKeys?: boolean})`
+
+Creates a new PixivAppApi object. `camelcaseKeys` defaults to `true` if it is omitted.
+
+#### `login(username?: string, password?: string): Promise<PixivClient>`
+
+Logs into the API.
+
+<details>
+
+```json
+{
+  "accessToken": "abcdefgabcdefgabcdefgabcdefg",
+  "expiresIn": 3600,
+  "tokenType": "bearer",
+  "scope": "unlimited",
+  "refreshToken": "abcdefgabcdefgabcdefgabcdefg",
+  "user": {
+    "profileImageUrls": {
+      "px16x16": "https://i.pximg.net/user-profile/img/2016/12/07/18/45/34/11842543_d51209fed2b2566336b1296e07f49b81_16.png",
+      "px50x50": "https://i.pximg.net/user-profile/img/2016/12/07/18/45/34/11842543_d51209fed2b2566336b1296e07f49b81_50.png",
+      "px170x170": "https://i.pximg.net/user-profile/img/2016/12/07/18/45/34/11842543_d51209fed2b2566336b1296e07f49b81_170.png"
+    },
+    "id": "19785907",
+    "name": "akameco",
+    "account": "akameco",
+    "mailAddress": "abcdefgabcdefgabcdefgabcdefg",
+    "isPremium": true,
+    "xRestrict": 2,
+    "isMailAuthorized": true
+  }
+}
+```
+
+</details>
+
+#### `authInfo(): PixivClient`
+
+Gets your authInfo.
+
+```ts
+interface PixivClient {
+  accessToken: string
+  expiresIn: number
+  tokenType: string
+  scope: string
+  refreshToken: string
+  user: PixivClientUser
+  deviceToken: string
+}
+```
+
+#### `makeIterable(resp: Object): AsyncIterable<Object>`
+
+<details>
+
+```js
+const json = await pixiv.searchIllust('艦これ10000users入り')
+let ar = []
+for await (const r of pixiv.makeIterable(json)) {
+  ar = ar.concat(r.illusts)
+  await sleep(1000) // if the request rate is too high, pixiv might ban you
+}
+console.log(ar.length)
+```
+
+</details>
+
+#### `userDetail(id: ID, params?: PixivParams): Promise<PixivUserDetail>.`
+
+Get a user's profile.
+
+<details>
+
+```ts
+export interface PixivUserDetail {
+  user: PixivUser
+  profile: {
+    webpage: string
+    gender: string
+    birth: string
+    birthDay: string
+    birthYear: number
+    region: string
+    addressId: number
+    countryCode: string
+    job: string
+    jobId: number
+    totalFollowUsers: number
+    totalMypixivUsers: number
+    totalIllusts: number
+    totalManga: number
+    totalNovels: number
+    totalIllustBookmarksPublic: number
+    totalIllustSeries: number
+    backgroundImageUrl: string
+    twitterAccount: string
+    twitterUrl: string
+    pawooUrl: string
+    isPremium: boolean
+    isUsingCustomProfileImage: boolean
+  }
+  profilePublicity: {
+    gender: string
+    region: string
+    birthDay: string
+    birthYear: string
+    job: string
+    pawoo: boolean
+  }
+  workspace: {
+    pc: string
+    monitor: string
+    tool: string
+    scanner: string
+    tablet: string
+    mouse: string
+    printer: string
+    desktop: string
+    music: string
+    desk: string
+    chair: string
+    comment: string
+    workspaceImageUrl: string | null
+  }
+}
+```
+
+</details>
+
+The type PixivParams is defined as follows:
+
+```ts
+export interface PixivParams {
+  userId?: number
+  type?: string
+  filter?: string
+  restrict?: 'public' | 'private'
+  illustId?: number
+  contentType?: string
+  includeTotalComments?: boolean
+  includeRankingLabel?: boolean
+  includeRankingIllusts?: boolean
+  includeRankingNovels?: boolean
+  mode?:
+    | 'day'
+    | 'week'
+    | 'month'
+    | 'day_male'
+    | 'day_female'
+    | 'week_original'
+    | 'week_rookie'
+    | 'day_r18'
+    | 'day_male_r18'
+    | 'day_female_r18'
+    | 'week_r18'
+    | 'week_r18g'
+    | 'day_manga'
+    | 'week_manga'
+    | 'month_manga'
+    | 'week_rookie_manga'
+    | 'day_r18_manga'
+    | 'week_r18_manga'
+    | 'week_r18g_manga'
+  word?: string
+  searchTarget?:
+    | 'partial_match_for_tags'
+    | 'exact_match_for_tags'
+    | 'title_and_caption'
+  sort?: 'date_desc' | 'date_asc' | 'popular_desc'
+  startDate?: string
+  endDate?: string
+  offset?: number
+}
+```
+
+#### `userIllusts(id: ID, params?: PixivParams): Promise<PixivIllustSearch>`
+
+Retrieves all of a users illusts.
+
+```ts
+export interface PixivIllustSearch {
+  illusts: PixivIllust[]
+  nextUrl: string | null
+  searchSpanLimit?: number
+}
+```
+
+<details>
+
+```json
+{
+  "illusts": [
+    {
+      "id": 64124918,
+      "title": "Noise Pollution Vol.3",
+      "type": "illust",
+      "imageUrls": {
+        "squareMedium": "https://i.pximg.net/c/360x360_70/img-master/img/2017/07/30/12/20/55/64124918_p0_square1200.jpg",
+        "medium": "https://i.pximg.net/c/540x540_70/img-master/img/2017/07/30/12/20/55/64124918_p0_master1200.jpg",
+        "large": "https://i.pximg.net/c/600x1200_90/img-master/img/2017/07/30/12/20/55/64124918_p0_master1200.jpg"
+      },
+      "caption": "夏コミ新刊の②<br /><br />東レ54b-CREAYUS<br />Noise Pollution Vol.3には会場限定A5サイズのクリアファイルがつきます。１冊につき１枚（先着）、なくなり次第終了です。<br /><br />とらのあな予約(フルカラー全年齢)<br /><a href=\"http://www.toranoana.jp/mailorder/article/04/0030/54/88/040030548805.html?rec=circle\" target=\"_blank\">http://www.toranoana.jp/mailorder/article/04/0030/54/88/040030548805.html?rec=circle</a>",
+      "restrict": 0,
+      "user": {
+        "id": 471355,
+        "name": "嵐月",
+        "account": "creayus",
+        "profileImageUrls": {
+          "medium": "https://i3.pixiv.net/user-profile/img/2014/02/02/00/05/39/7393018_f1ce44676a8c0d902cc49aad2828e510_170.jpg"
+        },
+        "isFollowed": true
+      },
+      "tags": [
+        {
+          "name": "C.C."
+        },
+        {
+          "name": "ルルーシュ"
+        },
+        {
+          "name": "ルルC"
+        },
+        {
+          "name": "コードギアス"
+        },
+        {
+          "name": "コードギアス1000users入り"
+        },
+        {
+          "name": "ルルーシュ・ランペルージ"
+        }
+      ],
+      "tools": ["Photoshop", "SAI"],
+      "createDate": "2017-07-30T12:20:55+09:00",
+      "pageCount": 5,
+      "width": 900,
+      "height": 633,
+      "sanityLevel": 4,
+      "metaSinglePage": {},
+      "metaPages": [
+        {
+          "imageUrls": {
+            "squareMedium": "https://i.pximg.net/c/360x360_70/img-master/img/2017/07/30/12/20/55/64124918_p0_square1200.jpg",
+            "medium": "https://i.pximg.net/c/540x540_70/img-master/img/2017/07/30/12/20/55/64124918_p0_master1200.jpg",
+            "large": "https://i.pximg.net/c/600x1200_90/img-master/img/2017/07/30/12/20/55/64124918_p0_master1200.jpg",
+            "original": "https://i.pximg.net/img-original/img/2017/07/30/12/20/55/64124918_p0.png"
+          }
+        },
+        {
+          "imageUrls": {
+            "squareMedium": "https://i.pximg.net/c/360x360_70/img-master/img/2017/07/30/12/20/55/64124918_p1_square1200.jpg",
+            "medium": "https://i.pximg.net/c/540x540_70/img-master/img/2017/07/30/12/20/55/64124918_p1_master1200.jpg",
+            "large": "https://i.pximg.net/c/600x1200_90/img-master/img/2017/07/30/12/20/55/64124918_p1_master1200.jpg",
+            "original": "https://i.pximg.net/img-original/img/2017/07/30/12/20/55/64124918_p1.png"
+          }
+        },
+        {
+          "imageUrls": {
+            "squareMedium": "https://i.pximg.net/c/360x360_70/img-master/img/2017/07/30/12/20/55/641

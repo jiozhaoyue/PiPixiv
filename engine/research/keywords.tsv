@@ -1,0 +1,101 @@
+batch	keyword	outfile
+1	pixiv	01-pixiv
+1	pixiv downloader	02-pixiv-downloader
+1	pixiv crawler	03-pixiv-crawler
+1	pixiv 爬虫	04-pixiv-pachong
+1	pixiv 下载	05-pixiv-xiazai
+1	pixiv 下载器	06-pixiv-xiazaqi
+1	pixiv client	07-pixiv-client
+1	pixiv api	08-pixiv-api
+1	pixivpy	09-pixivpy
+1	pixiv ugoira	10-ugoira
+1	pixiv ranking	11-ranking
+1	pixiv spider	12-spider
+1	pixiv scraper	13-scraper
+1	pixiv archive	14-archive
+2	topic:pixiv	15-topic-pixiv
+2	topic:pixiv-downloader	16-topic-downloader
+2	topic:pixiv-crawler	17-topic-crawler
+2	topic:fanbox	18-topic-fanbox
+2	topic:pixiv-fanbox	19-topic-pixivfanbox
+2	pixiv app api	20-appapi
+2	pixiv refresh token	21-refresh-token
+2	pixiv oauth	22-oauth
+2	pixiv pkce	23-pkce
+2	pixiv bookmark	24-bookmark
+2	pixiv follows	25-follows
+2	pixiv batch	26-batch
+3	fanbox	27-fanbox
+3	fanbox downloader	28-fanbox-dl
+3	pixiv fanbox	29-pixiv-fanbox
+3	fanbox api	30-fanbox-api
+3	fanbox crawler	31-fanbox-crawler
+3	fanbox userscript	32-fanbox-userscript
+3	fanbox extension	33-fanbox-ext
+3	fanbox chrome	34-fanbox-chrome
+3	fanbox 爬虫	35-fanbox-pachong
+3	fanbox 下载	36-fanbox-xiazai
+3	booth downloader	37-booth-dl
+3	booth scraper	38-booth-scraper
+3	booth 爬虫	39-booth-pachong
+3	pixiv booth	40-pixiv-booth
+4	pixiv sketch	41-pixiv-sketch
+4	sketch downloader	42-sketch-dl
+4	ugoira	43-ugoira2
+4	ugoira converter	44-ugoira-conv
+4	kikoeru	45-kikoeru
+4	kikoeru-fetcher	46-kikoeru-fetcher
+4	asmr.one downloader	47-asmr-dl
+4	fanbox-dl	48-fanbox-dl2
+4	pximg	49-pximg
+4	awesome pixiv	50-awesome
+5	pixiv android	51-android
+5	pixiv app	52-app
+5	pixiv flutter	53-flutter
+5	pixiv gui	54-gui
+5	pixiv kotlin	55-kotlin
+5	muzei pixiv	56-muzei1
+5	pixiv muzei	57-muzei2
+5	pixiv wallpaper	58-wallpaper
+5	pixiv proxy	59-proxy
+5	pixiv mirror	60-mirror
+5	pixiv hosts	61-hosts
+5	pixiv nginx	62-nginx
+5	pixiv rss	63-rss
+5	pixiv telegram	64-telegram
+6	pixiv bot	65-bot
+6	pixiv discord	66-discord
+6	pixiv bridge	67-bridge
+6	pixiv viewer	68-viewer
+6	pixiv rank	69-rank
+6	pixiv login	70-login
+6	pixiv token	71-token
+6	pixiv gallery	72-gallery
+6	pixiv sync	73-sync
+6	pixiv backup	74-backup
+7	ピクシブ	75-pixiv-ja
+7	pixiv novel	76-novel
+7	pixiv 小说	77-novel-zh
+7	pixiv 漫画	78-manga-zh
+7	pixiv tag	79-tag
+7	pixiv translate	80-translate
+7	pixiv 翻译	81-translate-zh
+7	pixiv userscript	82-userscript
+7	pixiv tampermonkey	83-tampermonkey
+7	pixiv 油猴	84-youhou
+7	pixiv extension	85-extension
+7	pixiv firefox	86-firefox
+7	pixiv webapi	87-webapi
+7	pixiv-lite	88-lite
+7	booth.pm	89-boothpm
+7	pixiv story	90-story
+7	nonebot pixiv	91-nonebot
+7	pixiv qq	92-qq
+7	saucenao	93-saucenao
+7	pixiv offline	94-offline
+7	pixiv local viewer	95-localviewer
+7	pixiv sdk	96-sdk
+7	dart pixiv	97-dart
+7	rust pixiv	98-rust
+7	pixiv mcp	99-mcp
+7	pixiv wallpaper engine	100-wengine

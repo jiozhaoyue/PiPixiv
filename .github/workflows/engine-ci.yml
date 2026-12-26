@@ -1,0 +1,40 @@
+name: Engine CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "engine/**"
+      - ".github/workflows/engine-ci.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/engine-ci.yml"
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: engine
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Set up Python
+        run: uv python install ${{ matrix.python }}
+      - name: Sync dev environment
+        run: uv sync --extra dev --extra security --extra epub --python ${{ matrix.python }} --frozen
+      - name: Lint (ruff)
+        run: uv run --no-sync ruff check src tests scripts
+      - name: Check bilingual docs parity
+        run: uv run --no-sync python scripts/check_docs_i18n.py
+      - name: Test (pytest)
+        run: uv run --no-sync pytest tests -q
+      - name: Build wheel
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: uv build --wheel
