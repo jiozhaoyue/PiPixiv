@@ -9,7 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
@@ -50,7 +50,7 @@ def _auth_headers(cfg: dict) -> dict[str, str]:
     HASH_SECRET 是固定盐常量，不是 client_secret 的 md5。
     """
     p = cfg["adapters"]["pixiv"]
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+    ts = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S+00:00")
     return {
         "X-Client-Time": ts,
         "X-Client-Hash": hashlib.md5((ts + p["hash_secret"]).encode()).hexdigest(),

@@ -7,6 +7,7 @@ import json
 import os
 import stat
 import zipfile
+from datetime import UTC
 from pathlib import Path
 
 import httpx
@@ -637,7 +638,7 @@ def test_openapi_schema_matches_committed_contract():
 
 
 def test_server_library_pagination_rules_crud_and_events(tmp_path):
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     cfg = {
         **BASE_CFG,
@@ -645,7 +646,7 @@ def test_server_library_pagination_rules_crud_and_events(tmp_path):
         "server": {"host": "127.0.0.1", "port": 4001, "role": "standalone", "cors_origins": []},
     }
     app = create_app(cfg, vault=TokenVault("k"))
-    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
     with app.state.session_factory() as s:
         p_old, f_old = ingest(
             s,

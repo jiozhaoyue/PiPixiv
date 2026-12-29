@@ -8,7 +8,7 @@ version = "0.0.1"
 description = "PixAll — cross-platform Pixiv ecosystem engine (CLI/library/server/WebUI/Compose)."
 readme = "README.md"
 license = "GPL-3.0-or-later"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "PixAll contributors" }]
 keywords = ["pixiv", "fanbox", "sketch", "booth", "downloader", "crawler", "ugoira"]
 classifiers = [
@@ -29,7 +29,6 @@ dependencies = [
   "uvicorn>=0.29",
   "pyyaml>=6.0",
   "tomli-w>=1.0",
-  "tomli>=2.0; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
@@ -61,7 +60,7 @@ pixall = [
 
 [tool.ruff]
 line-length = 110
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]

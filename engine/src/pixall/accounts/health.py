@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass
@@ -36,7 +36,7 @@ def record_429(state: HealthState, health_cfg: dict, *, now: datetime | None = N
     """429：连击+1 并记时刻，返回新分（配量也计 1，请求毕竟发出去了）。"""
     state.quota_used += 1
     state.consecutive_429 += 1
-    state.last_429_at = now or datetime.now(timezone.utc)
+    state.last_429_at = now or datetime.now(UTC)
     state.score = score_of(state, health_cfg)
     return state.score
 

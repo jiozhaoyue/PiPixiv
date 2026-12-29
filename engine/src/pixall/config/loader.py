@@ -12,15 +12,10 @@
 from __future__ import annotations
 
 import os
-import sys
+import tomllib as _toml
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
-
-if sys.version_info >= (3, 11):
-    import tomllib as _toml
-else:  # pragma: no cover - 3.10 分支
-    import tomli as _toml
 
 ENV_PREFIX = "PIXALL_"
 

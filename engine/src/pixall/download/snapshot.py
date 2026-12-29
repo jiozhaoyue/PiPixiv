@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -48,7 +48,7 @@ def apply_update(session: Session, old: Post, dto: PostDTO, archive_root: str,
     resolved_name = creator_name or old.creator_name
     d = _dir(archive_root, old.creator_id, resolved_name)
     if os.path.isdir(d):
-        stamp = (old.updated_at or datetime.now(timezone.utc)).strftime("%Y%m%d")
+        stamp = (old.updated_at or datetime.now(UTC)).strftime("%Y%m%d")
         backup = f"{d}__backup_{old.post_id}_{stamp}"
         if not os.path.exists(backup):
             os.rename(d, backup)

@@ -757,7 +757,7 @@ def _build_app(
                 try:
                     event = await asyncio.wait_for(q.get(), timeout=15)
                     await ws.send_json({"kind": event.kind, "payload": event.payload, "at": event.at})
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     await ws.send_json({"kind": "ping"})
         except WebSocketDisconnect:
             pass

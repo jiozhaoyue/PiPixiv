@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections import deque
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -17,7 +17,7 @@ class Event:
 
     def __post_init__(self) -> None:
         if not self.at:
-            self.at = datetime.now(timezone.utc).isoformat()
+            self.at = datetime.now(UTC).isoformat()
 
 
 class EventBus:

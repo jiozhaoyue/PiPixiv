@@ -1,13 +1,8 @@
-"""TOML 规则导入导出（FR-R4）。写侧 tomli-w（deps 已声明），读侧 tomllib/tomli。"""
+"""TOML 规则导入导出（FR-R4）。写侧 tomli-w（deps 已声明），读侧标准库 tomllib。"""
 
 from __future__ import annotations
 
-import sys
-
-if sys.version_info >= (3, 11):
-    import tomllib as _toml_read
-else:
-    import tomli as _toml_read
+import tomllib as _toml_read
 
 import tomli_w
 
