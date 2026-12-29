@@ -4,7 +4,7 @@
 
 - **应用入口**：`:app`（Android 壳）、`:composeApp`（跨平台共享主体，汇总所有 `:common/*` 与 `:feature/*`）、`:desktopApp`（JVM 桌面端）、`:iosExport` 与 `iosApp/`（iOS 端）、`:baselineprofile`。
 - **共享与业务层**：`:common/*`（基础能力、数据、本地/远端数据源、网络、仓库、通用 UI 与图标等）、`:feature/*`（各业务功能模块）、`:lib_strings`（Compose Multiplatform 多语言资源）。
-- **构建与独立子项目**：`build-logic/`（Gradle 约定插件与 FOSS 门禁）、`native/manga-vision/`（漫画视觉原生能力）、`web/`（独立 Web 子项目，遵循 [web/AGENTS.md](web/AGENTS.md)）。
+- **构建与独立子项目**：`build-logic/`（Gradle 约定插件与 FOSS 门禁）、`native/manga-vision/`（漫画视觉原生能力）、`web/`（独立 Web 子项目，遵循 [web/README.md](web/README.md)）。
 - **依赖管理**：第三方库与插件版本统一维护在 `gradle/libs.versions.toml`；DI 使用 Koin Annotations（含根插件 `pixiv.koin-release-sorting`）。
 - **Default / FOSS 变体隔离**：由 `-PapplyFirebasePlugins=true|false` 切换（默认 `true`），对应 `:common:analytics-default` 与 `:common:analytics-foss`。FOSS 运行时严禁引入 `io.kotzilla`、`com.google.firebase`、`io.sentry`、`com.google.android.gms`、`com.google.mlkit`、`com.google.android.play` 及 `:common:analytics-default`。
 
