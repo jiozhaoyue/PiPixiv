@@ -82,7 +82,7 @@ class EngineRepositoryTest {
                     assertNull(request.url.parameters["offset"])
                     respond("""{"items":[],"total":0,"offset":0,"limit":20}""", headers = jsonHeaders)
                 }
-                else -> error("Unexpected path: ")
+                else -> error("Unexpected path: ${request.url.encodedPath}")
             }
         }
         val repo = EngineRepository(
@@ -122,6 +122,7 @@ class EngineRepositoryTest {
         val err = assertFailsWith<EngineApiException> { repo.getStatus() }
         assertEquals(401, err.httpStatus)
         assertEquals("UNAUTHORIZED", err.error?.code)
+        assertEquals("UNAUTHORIZED: invalid token", err.message)
         assertEquals("req-123", err.error?.requestId)
 
         val badRepo = EngineRepository(

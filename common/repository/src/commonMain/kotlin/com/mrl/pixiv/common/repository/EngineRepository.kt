@@ -41,6 +41,19 @@ class EngineRepository(
     private val settingsProvider: () -> EngineSettings = { requireUserPreferenceValue.engineSettings },
     private val clientFactory: () -> HttpClient = { defaultEngineHttpClient() },
 ) {
+    // 复用单个 HttpClient 实例与底层连接池，避免每次请求重复握手与销毁资源。
+    private val httpClientDelegate = lazy(clientFactory)
+    private val httpClient: HttpClient
+        get() = httpClientDelegate.value
+
+    /**
+     * 当已初始化自定义或默认 HttpClient 时释放连接池资源。
+     */
+    fun close() {
+        if (httpClientDelegate.isInitialized()) {
+            httpClientDelegate.value.close()
+        }
+    }
     suspend fun getStatus(): EngineStatusResp = withApi { api, auth ->
         api.getStatus(authorization = auth)
     }
@@ -151,26 +164,23 @@ class EngineRepository(
         require(baseUrl.startsWith("http://") || baseUrl.startsWith("https://")) {
             "Engine baseUrl must start with http:// or https://"
         }
-        val client = clientFactory()
         try {
             val ktorfit = Ktorfit.Builder()
                 .baseUrl("$baseUrl/")
-                .httpClient(client)
+                .httpClient(httpClient)
                 .build()
             return block(ktorfit.createEngineApi(), settings.authorizationHeaderOrNull())
         } catch (exc: ResponseException) {
             val status = exc.response.status.value
             val raw = runCatching { exc.response.bodyAsText() }.getOrNull().orEmpty()
             val parsed = runCatching { EngineJson.decodeFromString<EngineErrorResp>(raw) }.getOrNull()
-            val detail = parsed?.let { ": " } ?: "Engine HTTP $status"
+            val detail = parsed?.let { "${it.code}: ${it.message}" } ?: "Engine HTTP $status"
             throw EngineApiException(
                 httpStatus = status,
                 error = parsed,
                 message = detail,
                 cause = exc,
             )
-        } finally {
-            client.close()
         }
     }
 
