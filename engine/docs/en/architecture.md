@@ -10,4 +10,4 @@ PixAll uses a standard Python `src-layout` single-repo design with **App release
 - `tests/`: Unit and integration tests.
 - `research/`: Raw 2,420-repo registry, deep dives, and reusable research scripts.
 
-Deployment roles switch purely via config: `standalone` (desktop / offline Android), `server` (NAS / cloud Docker 24×7), `sentry` (lightweight VPS monitor), and `worker-gpu` (AMD Linux MIGraphX / Windows DirectML / remote HTTP inference node).
+Deployment roles switch purely via config: `standalone` (desktop / offline Android), `server` (NAS / cloud Docker 24×7), `monitor` (lightweight VPS watcher), and `worker-gpu` (AMD Linux MIGraphX / Windows DirectML / remote HTTP inference node).

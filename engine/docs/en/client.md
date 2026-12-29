@@ -12,7 +12,7 @@ PixAll does not hand-roll a frontend or maintain disparate per-platform UIs. All
 ## Responsibility Split
 
 - **PiPixiv fork (App shell)**: Browsing, search, rankings, Ugoira playback, novel reader with AI translation, direct connect/ECH, multi-account switching, 13 languages (including English and Chinese), dark theme, and native multi-platform installers.
-- **PixAll core (`src/pixall/`, headless engine / sidecar / remote server)**: 10+ account pool with serial refresh, FANBOX/Sketch/BOOTH/Danbooru, scoped mechanical rules and retroactive audits, snapshots and creator rename merges, Ugoira transcoding and `ebooklib` EPUB series merging, scheduler/notify/`sentry`, SQLite/PG/MySQL storage, and AMD ROCm (MIGraphX EP) / DirectML / remote HTTP GPU inference.
+- **PixAll core (`src/pixall/`, headless engine / sidecar / remote server)**: 10+ account pool with serial refresh, FANBOX/Sketch/BOOTH/Danbooru, scoped mechanical rules and retroactive audits, snapshots and creator rename merges, Ugoira transcoding and `ebooklib` EPUB series merging, scheduler/notify/`monitor`, SQLite/PG/MySQL storage, and AMD ROCm (MIGraphX EP) / DirectML / remote HTTP GPU inference.
 
 ## Integration & Releases
 

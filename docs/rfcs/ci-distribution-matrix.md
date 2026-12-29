@@ -84,8 +84,9 @@
 | **L2 发布矩阵** | `release.yml`（及后续 `engine-release.yml`、`sdk-release.yml`、`embedded-exp.yml`、`inference-wheels.yml`） | 按标签命名空间独立触发；缺失签名密钥时跳过对应签名变体，其余产物正常汇总生成 `SHA256SUMS.txt` |
 | **L3 生态与同步** | `ecosystem-radar.yml`（已降噪扩容）、后续 `upstream-sync.yml` | 周报追踪头部上游与活跃 npm 包；禁用空壳占位自动 Draft PR；上游发新稳定版后 48h 内合流 |
 
-## 7. 待后续阶段落地项
+## 7. 阶段落地进度与后续待办
 
-1. **阶段 1（立刻接续）**：拍板 `store` 独立品牌名与 `applicationId`；在 Gradle/KMP 落地 `edition`（`pure`/`store`/`plus`）与 `-PenableEngineBridge` 开关；接入 `feature/setting` 引擎配置与作品一键入队 UI；清理 `engine/` 历史 `sentry` 命名并统一为 `monitor`；补齐 `engine/Dockerfile`（amd64/arm64）与 OpenAPI 漂移门禁；解决 `engine/uv.lock` 清华源与 `pillow` Python 3.10 marker 的 Dependabot 冲突。
-2. **阶段 2**：建立 `web/` 商店隐私政策与支持页、`store` 签名 Secrets 与 Google Play/App Store Connect 流程、`sdk-vX.Y.Z` OIDC 发布流水线、桌面 `sidecar` 单文件与包管理器自动化 PR。
-3. **实验轨道**：独立分支启动 `Chaquopy 17+ / Python 3.13+` 可行性与 16 KB 页对齐验证。
+1. **已完成（阶段 0 + 阶段 1 前半）**：同步上游 `v2.9.3`；修复 `EngineRepository` 错误丢失、连接复用与默认端口 `4001` 对齐；移除空壳 `auto-feature-pr` 并清理 6 个占位 Draft PR；补齐 `web-ci.yml`、`Apache-2.0` ↔ `engine/` 静态隔离门禁、`release.yml` 防缺私钥死锁、`telegram-release.yml` 仓库门控；升级 `engine/` Python 基线至 `>=3.11` 并重锁官方 PyPI `uv.lock`（清零 5 critical / 24 high Dependabot 告警）；将 `engine/` 历史 `sentry` 命名全部统一为 `monitor`；新增 `engine/Dockerfile`（amd64/arm64 多架构）、`.github/workflows/engine-release.yml` 与 `engine/scripts/check_openapi_sync.py` 漂移门禁。
+2. **阶段 1 剩余待办**：拍板 `store` 独立品牌名与 `applicationId`/`bundleID`；在 Gradle/KMP 落地 `edition`（`pure`/`store`/`plus`）与 `-PenableEngineBridge` 开关；接入 `feature/setting` 引擎配置与作品一键入队 UI。
+3. **阶段 2**：建立 `web/` 商店隐私政策与支持页、`store` 签名 Secrets 与 Google Play/App Store Connect 流程、`sdk-vX.Y.Z` OIDC 发布流水线、桌面 `sidecar` 单文件与包管理器自动化 PR。
+4. **实验轨道**：独立分支启动 `Chaquopy 17+ / Python 3.13+` 可行性与 16 KB 页对齐验证。

@@ -105,7 +105,7 @@ session_cookie_env = "PIXALL_FANBOX_SESSID"
 [server]
 host = "127.0.0.1"
 port = 4001
-role = "standalone"                   # standalone | server | sentry | worker-gpu
+role = "standalone"                   # standalone | server | monitor | worker-gpu
 cors_origins = []                     # 显式 CORS 白名单，禁止 "*"
 api_token_env = "PIXALL_API_TOKEN"    # 非回环或 server 角色必填的 Bearer Token 环境变量
 

@@ -17,7 +17,7 @@ src/pixall/
 ├── preference/   # 可选 [preference] 模块（多频道/WD14/ONNX/SM-2/LLM/反搜/翻译）
 ├── server/       # FastAPI 薄壳（/api/v1/* + /upstream/pixiv/* + /pximg/* + WS）
 ├── cli/          # typer 薄壳（覆盖一切操作 + --json stdout）
-└── sentry/       # 轻量账号状态轮询子命令（规划落点）
+└── monitor/      # 轻量账号状态巡检子命令（规划落点）
 ```
 
 禁止跨层引用：CLI / Server 不得直接 `import` 具体平台适配器；业务代码不得直接写平台 HTTP。

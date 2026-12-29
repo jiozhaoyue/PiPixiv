@@ -40,7 +40,7 @@
 - PKCE/2FA 授权登录、失效告警与一键重授权。
 - 批量关注管理：多账号批量关注/取关、账号与目标清单映射、在线关注列表同步与差异报告。
 - 网络可达性：全局代理 + 单账号可选覆盖 + 通道探测 + `pximg` 防盗链 `Referer` 与图片反代端点。
-- 轻量 `sentry` 模式：轮询账号状态与关注变更日志。
+- 轻量 `monitor` 模式：轮询账号状态与关注变更日志。
 
 ### 1.5 AI 偏好训练与深海探索（可选 `[preference]` 模块）
 - 多频道独立审美隔离（同一张图在不同频道拥有独立评分与标签权重）。
@@ -55,7 +55,7 @@
 ### 1.6 调度、通知、多端同步与全形态笛卡尔分发
 - **App 优先交付**：公开版本以跨平台原生风格 App 为第一优先级交付物，核心引擎（CLI/库/Docker）作为配套底座。
 - **笛卡尔矩阵产物与 CI**（见 [cartesian-release-matrix.md](../../research/cartesian-release-matrix.md)）：覆盖 OS（Windows/Linux/macOS/Android/iOS/Web）× Arch（x64/arm64/arm64-v8a）× 产物（安装包/AppImage/DMG/APK/IPA/Web 静态包/wheel/Docker 多架构/按需推理插件）。
-- 单仓全形态部署：通过配置切换角色（本机直跑 / NAS 与云服务器 Docker 7×24 全功能 / VPS 轻量 `sentry` / 独立 GPU 算力节点）。
+- 单仓全形态部署：通过配置切换角色（本机直跑 / NAS 与云服务器 Docker 7×24 全功能 / VPS 轻量 `monitor` / 独立 GPU 算力节点）。
 - 三后端存储：SQLite（默认零依赖）/ PostgreSQL（可选 `pgvector`）/ MySQL。
 - 内置常驻调度器（定时拉新/续队列/复评推送）+ 兼容外部 cron/系统计划任务。
 - 声明式 YAML/TOML/JSON 工作流预设（不建设脆弱拖拽画布）。

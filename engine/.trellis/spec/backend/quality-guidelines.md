@@ -12,5 +12,5 @@
 3. `postproc/novel_epub.py`：改用成熟库 `ebooklib`，支持封面进 OPF 与多语言 `<dc:language>`，接入主流程。
 4. `accounts/vault.py`：移除 XOR 与 `plain:` 回退，升级 `keyring` + AEAD Fail-Closed。
 5. `server/app.py`：迁至 `/api/v1/*` 与 `/upstream/pixiv/*` 双轨前缀、请求级会话关闭、CORS 白名单、统一错误体、远程 Token 鉴权、版本号动态读取。
-6. `cli/main.py`：解除对 `PixivAdapter` 的直连，补齐 `--json`、`sentry`、`postproc`、`daemon` 与 `rules retroactive`。
+6. `cli/main.py`：解除对 `PixivAdapter` 的直连，补齐 `--json`、`monitor`、`postproc`、`daemon` 与 `rules retroactive`。
 7. `storage/`：接入 Alembic 迁移并新增 `cloud_status` 与页级墓碑表，随后并入 `[preference]` 模型。

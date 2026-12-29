@@ -13,5 +13,5 @@
 ## Next Milestones (App-First & Reuse-First)
 
 1. **Connect root `PiPixiv` client to `engine/openapi.json`**: Wire generated Kotlin client bindings for `/api/v1/*` and `/api/v1/ws/events` once the dual-mode UI/settings UX is confirmed.
-2. **P2 Cartesian Matrix CI & Full Sources**: Automated OS × Arch App releases (Windows/Linux/macOS/Android/iOS/Web) + multi-arch Docker, full FANBOX support (including optional `gallery-dl` subprocess backend), precise Ugoira transcoding, snapshots & rename merges, scheduler/notify/batch-follow/`sentry`.
+2. **P2 Cartesian Matrix CI & Full Sources**: Automated OS × Arch App releases (Windows/Linux/macOS/Android/iOS/Web) + multi-arch Docker, full FANBOX support (including optional `gallery-dl` subprocess backend), precise Ugoira transcoding, snapshots & rename merges, scheduler/notify/batch-follow/`monitor`.
 3. **P3 AMD ROCm / Remote Inference & Expansion**: Optional `[preference]` (Linux MIGraphX EP / Windows DirectML EP / remote HTTP GPU node), Sketch/BOOTH/Danbooru, and WebDAV/self-hosted sync.

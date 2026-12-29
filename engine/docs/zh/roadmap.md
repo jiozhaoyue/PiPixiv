@@ -13,5 +13,5 @@
 ## 后续里程碑（App 优先 + 反造轮子）
 
 1. **在根目录 `PiPixiv` 客户端对接 `engine/openapi.json`**：通过 OpenAPI 生成 Kotlin 胶水层接入 `/api/v1/*` 与 `/api/v1/ws/events`（需先对齐客户端 UI/双模配置交互）。
-2. **P2 笛卡尔矩阵 CI 与全内容源**：全平台 App 矩阵（Windows/Linux/macOS/Android/iOS/Web）与 Docker 多架构自动发布、FANBOX 全形态（含可选 `gallery-dl` 子进程后端）、Ugoira 精确转码、物理快照与改名合目录、调度/通知/批量关注/`sentry`。
+2. **P2 笛卡尔矩阵 CI 与全内容源**：全平台 App 矩阵（Windows/Linux/macOS/Android/iOS/Web）与 Docker 多架构自动发布、FANBOX 全形态（含可选 `gallery-dl` 子进程后端）、Ugoira 精确转码、物理快照与改名合目录、调度/通知/批量关注/`monitor`。
 3. **P3 AMD ROCm 与外接推理 + 扩展源**：`[preference]` 可选模块（Linux MIGraphX EP / Windows DirectML EP / 外接 HTTP 推理节点）、Sketch/BOOTH/Danbooru、WebDAV/自建多端同步。

@@ -10,4 +10,4 @@ PixAll 采用标准 Python `src-layout` 单仓全形态设计，**App 形态为�
 - `tests/`：单元与集成测试。
 - `research/`：2,420 仓原始登记册、深度档案与调研工具链。
 
-同一仓库通过配置切换部署角色：`standalone`（本机 / 离线 Android）、`server`（NAS / 云服务器 Docker 7×24）、`sentry`（VPS 轻量轮询）、`worker-gpu`（AMD Linux MIGraphX / Windows DirectML / 外接 HTTP 推理节点）。
+同一仓库通过配置切换部署角色：`standalone`（本机 / 离线 Android）、`server`（NAS / 云服务器 Docker 7×24）、`monitor`（VPS 轻量巡检）、`worker-gpu`（AMD Linux MIGraphX / Windows DirectML / 外接 HTTP 推理节点）。

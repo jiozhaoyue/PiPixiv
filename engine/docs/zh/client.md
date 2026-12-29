@@ -12,7 +12,7 @@ PixAll 不自写前端，也不按平台分叉维护多套界面。全部桌面�
 ## 分工边界
 
 - **PiPixiv fork（App 本体）**：浏览、搜索、榜单、动图播放、沉浸小说阅读与 AI 翻译、直连/ECH、多账号登录切换、13 种语言（含中英双语）、深色主题与全平台原生安装包。
-- **PixAll 核心（`src/pixall/`，无头引擎 / Sidecar / 远程服务）**：10+ 账号池与串行刷新、FANBOX / Sketch / BOOTH / Danbooru、机械黑白名单与回溯、物理快照与画师改名合目录、Ugoira 高精度转码与 `ebooklib` EPUB 系列合并、调度通知/`sentry`、三后端数据库、以及 AMD ROCm（MIGraphX EP）/ DirectML / 外接 HTTP GPU 推理。
+- **PixAll 核心（`src/pixall/`，无头引擎 / Sidecar / 远程服务）**：10+ 账号池与串行刷新、FANBOX / Sketch / BOOTH / Danbooru、机械黑白名单与回溯、物理快照与画师改名合目录、Ugoira 高精度转码与 `ebooklib` EPUB 系列合并、调度通知/`monitor`、三后端数据库、以及 AMD ROCm（MIGraphX EP）/ DirectML / 外接 HTTP GPU 推理。
 
 ## 对接与构建
 
