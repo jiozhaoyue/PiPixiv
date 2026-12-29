@@ -8,8 +8,13 @@ on:
       - 'common/**'
       - 'feature/**'
       - 'app/**'
+      - 'composeApp/**'
       - 'desktopApp/**'
+      - 'iosExport/**'
       - 'build-logic/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
       - 'settings.gradle.kts'
       - 'lib_strings/**'
       - 'scripts/check_localizations.py'
@@ -19,8 +24,13 @@ on:
       - 'common/**'
       - 'feature/**'
       - 'app/**'
+      - 'composeApp/**'
       - 'desktopApp/**'
+      - 'iosExport/**'
       - 'build-logic/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'gradle.properties'
       - 'settings.gradle.kts'
       - 'lib_strings/**'
       - 'scripts/check_localizations.py'
@@ -44,7 +54,7 @@ jobs:
       - name: Check Apache-2.0 / GPL-3.0 Engine Isolation Boundary
         run: |
           if git grep -nE '(^|[^a-zA-Z0-9_])engine/(src|pyproject\.toml|uv\.lock|dist|build)|include\(":engine' -- \
-            settings.gradle.kts build.gradle.kts app/ composeApp/ desktopApp/ common/ feature/ build-logic/; then
+            settings.gradle.kts build.gradle.kts app/ composeApp/ desktopApp/ iosExport/ iosApp/ common/ feature/ build-logic/; then
             echo "::error::KMP/Gradle build files must never statically reference GPL-3.0 engine/ code. Communicate only via HTTP/OpenAPI."
             exit 1
           fi
@@ -61,6 +71,9 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
           cache-cleanup: on-success
+
+      - name: Run build-logic Unit Tests
+        run: ./gradlew -p build-logic test --no-daemon
 
       - name: Run Fast JVM Unit Tests
         run: ./gradlew :common:data:jvmTest :common:repository:jvmTest -PcomposePreview=true --no-daemon

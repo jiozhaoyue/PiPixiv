@@ -24,6 +24,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   preflight:
@@ -33,6 +35,31 @@ jobs:
       has_google_services: ${{ steps.secrets.outputs.has_google_services }}
       has_sentry: ${{ steps.secrets.outputs.has_sentry }}
     steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+      - name: Verify release tag matches gradle.properties versionName
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          REF_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+
+          tag = os.environ["REF_TAG"]
+          match = re.match(r"^(?:app-)?v(\d+\.\d+\.\d+)(?:[-+].*)?$", tag)
+          if not match:
+              raise SystemExit(f"Invalid app tag format: {tag}")
+          tag_base = match.group(1)
+          props = Path("gradle.properties").read_text(encoding="utf-8")
+          ver_match = re.search(r"^versionName=([^\r\n]+)", props, re.MULTILINE)
+          if not ver_match:
+              raise SystemExit("Missing versionName in gradle.properties")
+          gradle_version = ver_match.group(1).strip()
+          if tag_base != gradle_version:
+              raise SystemExit(f"Tag base version ({tag_base}) != gradle.properties versionName ({gradle_version})")
+          print(f"Version check passed: tag={tag}, versionName={gradle_version}")
+          PY
       - id: secrets
         env:
           KEYSTORE_BASE_64: ${{ secrets.KEYSTORE_BASE_64 }}
@@ -73,8 +100,9 @@ jobs:
         env:
           ENCODED_STRING: ${{ secrets.KEYSTORE_BASE_64 }}
         run: |
-          echo $ENCODED_STRING > keystore-b64.txt
-          base64 -d keystore-b64.txt > pipixiv.jks
+          set -euo pipefail
+          umask 077
+          printf '%s' "$ENCODED_STRING" | base64 -d > pipixiv.jks
 
       - name: Build Foss Release apk
         env:
@@ -85,6 +113,10 @@ jobs:
           sed -i -e '/firebase/d' -e '/google.services/d' {.,app}/build.gradle.kts
           sed -i '/foojay/d' settings.gradle.kts
           ./gradlew assembleRelease -PapplyFirebasePlugins=false -Pdebug=false --stacktrace
+
+      - name: Clean temporary signing files
+        if: always()
+        run: rm -f pipixiv.jks keystore-b64.txt
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v7
@@ -123,14 +155,17 @@ jobs:
         env:
           ENCODED_STRING: ${{ secrets.KEYSTORE_BASE_64 }}
         run: |
-          echo $ENCODED_STRING > keystore-b64.txt
-          base64 -d keystore-b64.txt > pipixiv.jks
+          set -euo pipefail
+          umask 077
+          printf '%s' "$ENCODED_STRING" | base64 -d > pipixiv.jks
 
       - name: Add Google Services
         env:
           GOOGLE_SERVICE_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          echo $GOOGLE_SERVICE_JSON > app/google-services.json
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$GOOGLE_SERVICE_JSON" > app/google-services.json
 
       - name: Build Default Release apk
         env:
@@ -141,6 +176,10 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           ./gradlew assembleRelease -PapplyFirebasePlugins=true -Pdebug=false --stacktrace
+
+      - name: Clean temporary signing files
+        if: always()
+        run: rm -f pipixiv.jks keystore-b64.txt app/google-services.json
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v7
@@ -178,7 +217,7 @@ jobs:
 
       - name: Setup Sentry CLI
         if: needs.preflight.outputs.has_sentry == 'true'
-        run: python .github/scripts/setup-sentry-cli.py
+        run: python3 .github/scripts/setup-sentry-cli.py
 
       - name: Build Linux Distributions and Verify Desktop Tests
         env:
@@ -351,7 +390,7 @@ jobs:
 
       - name: Setup Sentry CLI
         if: needs.preflight.outputs.has_sentry == 'true'
-        run: python .github/scripts/setup-sentry-cli.py
+        run: python3 .github/scripts/setup-sentry-cli.py
 
       - name: Build MacOS Distribution
         env:
@@ -480,10 +519,11 @@ jobs:
           key: ${{ steps.ios-cache.outputs.cache-primary-key }}
 
   release:
-    needs: [ android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]
+    needs: [ preflight, android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]
     if: >-
       always() && !cancelled() &&
       (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/app-v')) &&
+      needs.preflight.result == 'success' &&
       needs.desktop-linux.result != 'failure' &&
       needs.verify-desktop-linux.result != 'failure' &&
       needs.desktop-windows.result != 'failure' &&
@@ -516,39 +556,70 @@ jobs:
       - name: Stage available release assets and checksums
         run: |
           set -euo pipefail
+          rm -rf release-assets
           mkdir -p release-assets
+          STAGED_LINES=()
+          SKIPPED_LINES=()
 
           copy_one() {
-            local pattern="$1"
-            local dest="$2"
-            shopt -s nullglob
-            local matches=( $pattern )
-            shopt -u nullglob
-            if [ "${#matches[@]}" -eq 1 ] && [ -f "${matches[0]}" ]; then
+            local dir="$1"
+            local glob="$2"
+            local dest="$3"
+            local matches=()
+            if [[ -d "$dir" ]]; then
+              mapfile -d '' matches < <(find "$dir" -maxdepth 1 -type f -name "$glob" -print0 | sort -z)
+            fi
+            if (( ${#matches[@]} == 1 )); then
               cp "${matches[0]}" "release-assets/$dest"
               echo "STAGED: $dest"
-            elif [ "${#matches[@]}" -gt 1 ]; then
-              echo "::warning::Multiple files matched $pattern; skipping ambiguous copy."
+              STAGED_LINES+=("- \`$dest\`")
+            elif (( ${#matches[@]} > 1 )); then
+              echo "::warning::Multiple files matched $dir/$glob; skipping ambiguous copy."
+              SKIPPED_LINES+=("- \`$dest\` (ambiguous matches)")
             else
               echo "SKIPPED (not built): $dest"
+              SKIPPED_LINES+=("- \`$dest\` (not built)")
             fi
           }
 
-          copy_one "artifacts/android-foss-apk/*.apk" "PiPixiv-${VERSION_TAG}-android-foss.apk"
-          copy_one "artifacts/android-default-apk/*.apk" "PiPixiv-${VERSION_TAG}-android-default.apk"
-          copy_one "artifacts/linux-artifacts/AppImage/*.AppImage" "PiPixiv-${VERSION_TAG}-x86_64.AppImage"
-          copy_one "artifacts/linux-artifacts/deb/*.deb" "PiPixiv-${VERSION_TAG}-linux-x86_64.deb"
-          copy_one "artifacts/windows-artifacts/*.msi" "PiPixiv-${VERSION_TAG}-windows-x86_64.msi"
-          copy_one "artifacts/macos-artifacts/*.dmg" "PiPixiv-${VERSION_TAG}-macos-arm64.dmg"
-          copy_one "artifacts/ios-artifacts/*.ipa" "PiPixiv-${VERSION_TAG}-ios.ipa"
+          copy_one "artifacts/android-foss-apk" "*.apk" "PiPixiv-${VERSION_TAG}-android-foss.apk"
+          copy_one "artifacts/android-default-apk" "*.apk" "PiPixiv-${VERSION_TAG}-android-default.apk"
+          copy_one "artifacts/linux-artifacts/AppImage" "*.AppImage" "PiPixiv-${VERSION_TAG}-x86_64.AppImage"
+          copy_one "artifacts/linux-artifacts/deb" "*.deb" "PiPixiv-${VERSION_TAG}-linux-x86_64.deb"
+          copy_one "artifacts/windows-artifacts" "*.msi" "PiPixiv-${VERSION_TAG}-windows-x86_64.msi"
+          copy_one "artifacts/macos-artifacts" "*.dmg" "PiPixiv-${VERSION_TAG}-macos-arm64.dmg"
+          copy_one "artifacts/ios-artifacts" "*.ipa" "PiPixiv-${VERSION_TAG}-ios.ipa"
 
-          if [ -z "$(ls -A release-assets)" ]; then
+          if [[ -z "$(ls -A release-assets)" ]]; then
             echo "::error::No release assets were produced."
             exit 1
           fi
 
-          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          (cd release-assets && sha256sum -- * > SHA256SUMS.txt)
           ls -lh release-assets
+
+          {
+            echo "Release ${VERSION_TAG} (edition: ${EDITION})"
+            echo ""
+            echo "### Included Assets"
+            printf '%s\n' "${STAGED_LINES[@]}"
+            if (( ${#SKIPPED_LINES[@]} > 0 )); then
+              echo ""
+              echo "### Skipped Assets"
+              printf '%s\n' "${SKIPPED_LINES[@]}"
+            fi
+            echo ""
+            echo "### Checksums (\`SHA256SUMS.txt\`)"
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > release-body.md
+          cat release-body.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest release assets provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release-assets/*
 
       - name: Create Release Draft
         uses: softprops/action-gh-release@v3
@@ -558,8 +629,7 @@ jobs:
           token: ${{ secrets.GH_TOKEN || github.token }}
           tag_name: ${{ env.VERSION_TAG }}
           name: PiPixiv ${{ env.VERSION_TAG }}
-          body: |
-            Release ${{ env.VERSION_TAG }} (edition: ${{ env.EDITION }})
+          body_path: release-body.md
           draft: true
           fail_on_unmatched_files: true
           prerelease: ${{ env.IS_PRE == 'true' }}

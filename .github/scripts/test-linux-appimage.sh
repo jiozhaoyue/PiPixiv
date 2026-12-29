@@ -116,7 +116,7 @@ if [[ -n "$RELEASE_NAME" ]]; then
     echo "ERROR: AppImage 发布文件名必须以 .AppImage 结尾: $RELEASE_NAME" >&2
     exit 1
   fi
-  if echo "$RELEASE_NAME" | grep -qi "linux"; then
+  if grep -qi "linux" <<<"$RELEASE_NAME"; then
     echo "ERROR: AppImage 发布文件名不应包含 Linux: $RELEASE_NAME" >&2
     exit 1
   fi
@@ -160,7 +160,8 @@ APP_DESKTOP_FILE="$APPDIR/usr/share/applications/PiPixiv.desktop"
 [[ -f "$APP_DESKTOP_FILE" ]] || { echo "ERROR: 缺少 usr/share/applications/PiPixiv.desktop" >&2; exit 1; }
 desktop-file-validate "$APP_DESKTOP_FILE"
 
-if appstreamcli validate-tree --help 2>&1 | grep -q -- '--no-net'; then
+APPSTREAM_HELP="$(appstreamcli validate-tree --help 2>&1 || true)"
+if grep -q -- '--no-net' <<<"$APPSTREAM_HELP"; then
   appstreamcli validate-tree --no-net "$APPDIR"
 else
   appstreamcli validate-tree "$APPDIR"
@@ -265,7 +266,9 @@ has_window() {
   local w
   timeout 5 xdotool search --onlyvisible --name '.' >/dev/null 2>&1 && return 0
   for w in $(timeout 5 xdotool search --onlyvisible --class '.' 2>/dev/null); do
-    timeout 5 xprop -id "$w" _NET_WM_NAME 2>/dev/null | grep -q '= "[^"]' && return 0
+    local wm_name
+    wm_name="$(timeout 5 xprop -id "$w" _NET_WM_NAME 2>/dev/null || true)"
+    grep -q '= "[^"]' <<<"$wm_name" && return 0
   done
   return 1
 }
@@ -279,6 +282,8 @@ fi
 APP_PID_FILE="$WORK_DIR/app.pid"
 if sudo -n unshare --net -- true 2>/dev/null; then
   log_summary "network_isolation=unshare-net"
+  # 日志文件由当前非特权用户创建并写入
+  # shellcheck disable=SC2024
   sudo -n unshare --net -- bash -c '
     ip link set lo up 2>/dev/null || true
     user="$1"
@@ -295,7 +300,8 @@ if sudo -n unshare --net -- true 2>/dev/null; then
     "XDG_CACHE_HOME=$TEST_HOME/.cache" \
     "LANG=C.UTF-8" \
     "LC_ALL=C.UTF-8" \
-    ${EXTRA_ENV[@]+"${EXTRA_ENV[@]}"} >"$STDOUT_LOG" 2>"$STDERR_LOG" &
+    ${EXTRA_ENV[@]+"${EXTRA_ENV[@]}"} \
+    >"$STDOUT_LOG" 2>"$STDERR_LOG" &
   APID=$!
 else
   echo "ERROR: 无法创建离线网络命名空间（需要免密 sudo unshare --net）" >&2
@@ -379,7 +385,7 @@ if command -v tesseract >/dev/null 2>&1; then
     | OMP_THREAD_LIMIT=1 timeout 60 tesseract stdin stdout -l eng --psm 11 2>/dev/null \
     | tr -s '[:space:]' ' ' || true)"
   echo "$OCR_TEXT" > "$OUTPUT_DIR/ocr.txt"
-  WORDS="$(echo "$OCR_TEXT" | tr 'A-Z' 'a-z' | tr -cs 'a-z' '\n' | awk 'length($0) >= 3' | wc -l | tr -d ' ')"
+  WORDS="$(tr '[:upper:]' '[:lower:]' <<<"$OCR_TEXT" | tr -cs '[:lower:]' '\n' | awk 'length($0) >= 3' | wc -l | tr -d ' ')"
   log_summary "screenshot_ocr_words=$WORDS"
 
   if { [[ "$SHARE" -ge 99 && "$WORDS" -lt 5 ]]; } || { [[ "$SHARE" -ge 95 && "$WORDS" -lt 3 ]]; }; then
@@ -388,7 +394,7 @@ if command -v tesseract >/dev/null 2>&1; then
   fi
 
   HARD_ERR='traceback|exception|segmentation fault|fatal|error while loading|glibc|glibcxx|not installed|cannot open display|core dumped'
-  if echo "$OCR_TEXT" | grep -qiE "$HARD_ERR"; then
+  if grep -qiE "$HARD_ERR" <<<"$OCR_TEXT"; then
     echo "ERROR: 窗口截图疑似包含致命报错文本: $OCR_TEXT" >&2
     exit 1
   fi

@@ -33,7 +33,26 @@ jobs:
       - name: Set up Python 3.13
         run: uv python install 3.13
       - name: Sync dev environment
-        run: uv sync --extra dev --extra security --extra epub --python 3.13 --frozen
+        run: uv sync --extra dev --extra security --extra epub --extra pg --extra mysql --python 3.13 --frozen
+      - name: Verify tag matches pyproject version
+        if: startsWith(github.ref, 'refs/tags/engine-v')
+        env:
+          REF_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, tomllib
+          from pathlib import Path
+
+          tag = os.environ["REF_TAG"]
+          match = re.match(r"^engine-v(\d+\.\d+\.\d+)(?:[-+].*)?$", tag)
+          if not match:
+              raise SystemExit(f"Invalid engine tag format: {tag}")
+          tag_base = match.group(1)
+          pkg_version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          if tag_base != pkg_version:
+              raise SystemExit(f"Tag base version ({tag_base}) != pyproject.toml version ({pkg_version})")
+          print(f"Version check passed: tag={tag}, package={pkg_version}")
+          PY
       - name: Lint (ruff)
         run: uv run --no-sync ruff check src tests scripts
       - name: Check bilingual docs parity
@@ -41,7 +60,7 @@ jobs:
       - name: Check OpenAPI schema sync
         run: uv run --no-sync python scripts/check_openapi_sync.py
       - name: Test (pytest)
-        run: uv run --no-sync pytest tests -q
+        run: uv run --no-sync pytest tests -q -rs
       - name: Build wheel and sdist
         run: |
           uv build --out-dir dist-release
@@ -57,6 +76,11 @@ jobs:
   docker-image:
     needs: [ python-dist ]
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      tag: ${{ steps.meta.outputs.tag }}
+      pushed: ${{ steps.meta.outputs.push }}
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
       - name: Set up QEMU
@@ -136,6 +160,27 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "is_pre=$IS_PRE" >> "$GITHUB_OUTPUT"
+      - name: Prepare release notes summary
+        id: notes
+        env:
+          IMAGE: ${{ needs.docker-image.outputs.image }}
+          IMAGE_TAG: ${{ needs.docker-image.outputs.tag }}
+          IMAGE_DIGEST: ${{ needs.docker-image.outputs.digest }}
+        run: |
+          {
+            echo "### Artifacts"
+            echo ""
+            echo "- Docker Image (multi-arch \`linux/amd64\`, \`linux/arm64\`): \`${IMAGE}:${IMAGE_TAG}\`"
+            if [ -n "$IMAGE_DIGEST" ]; then
+              echo "- Image Digest: \`${IMAGE_DIGEST}\`"
+            fi
+            echo "- Checksums: \`SHA256SUMS.txt\`"
+            echo ""
+            echo '```text'
+            cat release-assets/SHA256SUMS.txt
+            echo '```'
+          } > release-notes-header.md
+          cat release-notes-header.md >> "$GITHUB_STEP_SUMMARY"
       - name: Create Engine GitHub Release
         uses: softprops/action-gh-release@v3
         env:
@@ -144,6 +189,7 @@ jobs:
           token: ${{ github.token }}
           tag_name: ${{ steps.flag.outputs.tag }}
           name: PixAll Engine ${{ steps.flag.outputs.tag }}
+          body_path: release-notes-header.md
           prerelease: ${{ steps.flag.outputs.is_pre == 'true' }}
           draft: false
           fail_on_unmatched_files: true

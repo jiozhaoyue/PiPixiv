@@ -36,7 +36,7 @@ jobs:
       - name: Set up Python
         run: uv python install ${{ matrix.python }}
       - name: Sync dev environment
-        run: uv sync --extra dev --extra security --extra epub --python ${{ matrix.python }} --frozen
+        run: uv sync --extra dev --extra security --extra epub --extra pg --extra mysql --python ${{ matrix.python }} --frozen
       - name: Lint (ruff)
         run: uv run --no-sync ruff check src tests scripts
       - name: Check bilingual docs parity
@@ -44,7 +44,7 @@ jobs:
       - name: Check OpenAPI schema sync
         run: uv run --no-sync python scripts/check_openapi_sync.py
       - name: Test (pytest)
-        run: uv run --no-sync pytest tests -q
+        run: uv run --no-sync pytest tests -q -rs
       - name: Build wheel
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         run: uv build --wheel
@@ -66,5 +66,36 @@ jobs:
           tags: pixall:ci-smoke
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Verify container CLI
-        run: docker run --rm pixall:ci-smoke version
+      - name: Verify container CLI, non-root UID, and OpenAPI parity
+        run: |
+          set -euo pipefail
+          docker run --rm pixall:ci-smoke version
+          uid="$(docker run --rm --entrypoint id pixall:ci-smoke -u)"
+          test "$uid" = "10001"
+          docker run --rm pixall:ci-smoke openapi | diff -u engine/openapi.json -
+      - name: Verify server auth and healthcheck
+        run: |
+          set -euo pipefail
+          token="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+          vault_key="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          cid="$(docker run -d -e "PIXALL_API_TOKEN=${token}" -e "PIXALL_TOKEN_KEY=${vault_key}" pixall:ci-smoke serve)"
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          docker exec "$cid" python -c "
+          import os, time, urllib.error, urllib.request
+          url = 'http://127.0.0.1:4001/api/v1/status'
+          tok = os.environ['PIXALL_API_TOKEN']
+          for _ in range(30):
+              try:
+                  urllib.request.urlopen(url, timeout=1)
+              except urllib.error.HTTPError as exc:
+                  assert exc.code == 401, f'expected 401 without token, got {exc.code}'
+                  break
+              except OSError:
+                  time.sleep(0.5)
+          else:
+              raise SystemExit('server did not become reachable in time')
+          req = urllib.request.Request(url, headers={'Authorization': f'Bearer {tok}'})
+          with urllib.request.urlopen(req, timeout=3) as resp:
+              assert resp.status == 200, f'expected 200 with token, got {resp.status}'
+          print('Container auth and healthcheck smoke passed')
+          "

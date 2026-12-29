@@ -79,8 +79,11 @@ SCREENSHOT_SPECS = [
 
 
 def parse_semver_tag(tag: str) -> tuple[int, int, int] | None:
-    """解析形如 vX.Y.Z 的稳定版本标签。"""
-    match = SEMVER_TAG_RE.match(tag.strip())
+    """解析形如 vX.Y.Z 或 app-vX.Y.Z 的正式版本标签。"""
+    normalized = tag.strip()
+    if normalized.startswith("app-"):
+        normalized = normalized[4:]
+    match = SEMVER_TAG_RE.match(normalized)
     if not match:
         return None
     return int(match.group(1)), int(match.group(2)), int(match.group(3))
@@ -309,6 +312,12 @@ def build_source(
     releases: list[dict[str, Any]],
     source_url: str,
     raw_base_url: str = RAW_BASE_URL,
+    *,
+    repo: str = REPO,
+    source_identifier: str = SOURCE_IDENTIFIER,
+    source_name: str = SOURCE_NAME,
+    developer_name: str = DEVELOPER_NAME,
+    website_url: str = WEBSITE_URL,
 ) -> dict[str, Any]:
     """组装兼容 AltStore / SideStore / LiveContainer 的软件源字典。"""
     bundle_id, default_min_os, privacy = read_ios_metadata(repo_root)
@@ -373,12 +382,16 @@ def build_source(
         for path, width, height in SCREENSHOT_SPECS
     ]
 
+    app_description = APP_DESCRIPTION.replace(
+        f"Source code: https://github.com/{REPO}",
+        f"Source code: https://github.com/{repo}",
+    )
     app_entry: dict[str, Any] = {
-        "name": SOURCE_NAME,
+        "name": source_name,
         "bundleIdentifier": bundle_id,
-        "developerName": DEVELOPER_NAME,
+        "developerName": developer_name,
         "subtitle": APP_SUBTITLE,
-        "localizedDescription": APP_DESCRIPTION,
+        "localizedDescription": app_description,
         "iconURL": icon_url,
         "tintColor": TINT_COLOR,
         "category": CATEGORY,
@@ -401,12 +414,12 @@ def build_source(
     }
 
     return {
-        "name": SOURCE_NAME,
-        "identifier": SOURCE_IDENTIFIER,
+        "name": source_name,
+        "identifier": source_identifier,
         "subtitle": SOURCE_SUBTITLE,
         "description": SOURCE_DESCRIPTION,
         "iconURL": icon_url,
-        "website": WEBSITE_URL,
+        "website": website_url,
         "tintColor": TINT_COLOR,
         "sourceURL": source_url,
         "featuredApps": [bundle_id],
@@ -425,9 +438,34 @@ def main() -> int:
         help=f"GitHub 仓库名（默认 {REPO}）",
     )
     parser.add_argument(
+        "--branch",
+        default=DEFAULT_BRANCH,
+        help=f"静态资源引用分支（默认 {DEFAULT_BRANCH}）",
+    )
+    parser.add_argument(
         "--source-url",
-        default=f"{RAW_BASE_URL}/apps.json",
-        help="写入 JSON 的规范 sourceURL",
+        default="",
+        help="写入 JSON 的规范 sourceURL（默认基于 --repo 与 --branch 推导）",
+    )
+    parser.add_argument(
+        "--source-identifier",
+        default=SOURCE_IDENTIFIER,
+        help=f"软件源 identifier（默认 {SOURCE_IDENTIFIER}）",
+    )
+    parser.add_argument(
+        "--source-name",
+        default=SOURCE_NAME,
+        help=f"软件源与应用名称（默认 {SOURCE_NAME}）",
+    )
+    parser.add_argument(
+        "--developer-name",
+        default="",
+        help="开发者名称（默认使用 --repo 的 owner，上游默认保持 darriousliu）",
+    )
+    parser.add_argument(
+        "--website-url",
+        default=WEBSITE_URL,
+        help=f"软件源官网地址（默认 {WEBSITE_URL}）",
     )
     parser.add_argument(
         "--output",
@@ -450,13 +488,29 @@ def main() -> int:
     if not output_path.is_absolute():
         output_path = repo_root / output_path
 
+    raw_base_url = f"https://raw.githubusercontent.com/{args.repo}/{args.branch}"
+    source_url = args.source_url or f"{raw_base_url}/apps.json"
+    developer_name = args.developer_name or (
+        DEVELOPER_NAME if args.repo == REPO else args.repo.split("/", 1)[0]
+    )
+
     if args.releases_json:
         releases = json.loads(Path(args.releases_json).read_text(encoding="utf-8"))
     else:
         token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
         releases = fetch_github_releases(args.repo, token)
 
-    source = build_source(repo_root=repo_root, releases=releases, source_url=args.source_url)
+    source = build_source(
+        repo_root=repo_root,
+        releases=releases,
+        source_url=source_url,
+        raw_base_url=raw_base_url,
+        repo=args.repo,
+        source_identifier=args.source_identifier,
+        source_name=args.source_name,
+        developer_name=developer_name,
+        website_url=args.website_url,
+    )
     rendered = json.dumps(source, ensure_ascii=False, indent=2) + "\n"
 
     if args.check:
