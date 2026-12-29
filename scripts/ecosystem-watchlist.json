@@ -12,6 +12,15 @@
       ]
     },
     {
+      "repo": "magic-cucumber/Pixiv-MultiPlatform",
+      "category": "client-kmp",
+      "focus": [
+        "kmp-ci",
+        "desktop-shortcuts",
+        "epub-export"
+      ]
+    },
+    {
       "repo": "Pixeval/Pixeval",
       "category": "client-desktop",
       "focus": [
@@ -19,7 +28,15 @@
         "batch-download",
         "right-click-mute",
         "plugins",
-        "advanced-filter"
+        "velopack-delta"
+      ]
+    },
+    {
+      "repo": "normalllll/freepiv",
+      "category": "client-flutter",
+      "focus": [
+        "linux-arm64",
+        "fanbox-download"
       ]
     },
     {
@@ -116,6 +133,23 @@
       "focus": [
         "pkce-2fa-token",
         "multi-profile"
+      ]
+    },
+    {
+      "repo": "redtidev1918/PixivFlow",
+      "category": "npm-benchmark",
+      "focus": [
+        "npm-release-workflow",
+        "version-sync-check",
+        "package-smoke"
+      ]
+    },
+    {
+      "repo": "book000/pixivts",
+      "category": "npm-sdk",
+      "focus": [
+        "ts-sdk",
+        "release-pr"
       ]
     }
   ]

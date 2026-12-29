@@ -8,18 +8,27 @@ permissions: {}
 
 jobs:
   announce:
-    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    if: >-
+      !github.event.release.draft &&
+      !github.event.release.prerelease &&
+      (github.repository == 'darriousliu/PiPixiv' || vars.TELEGRAM_CHANNEL_ID != '')
     runs-on: ubuntu-latest
     steps:
       - name: Post release announcement to Telegram
         shell: bash
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ vars.TELEGRAM_CHANNEL_ID || (github.repository == 'darriousliu/PiPixiv' && '@PiPixivChannel' || '') }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_URL: ${{ github.event.release.html_url }}
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Skipping tag outside PiPixiv's stable version format."
+          if [[ ! "$RELEASE_TAG" =~ ^(app-)?v[0-9]+\.[0-9]+\.[0-9]+(-p[0-9]+)?$ ]]; then
+            echo "Skipping tag outside stable release format."
+            exit 0
+          fi
+
+          if [[ -z "$TELEGRAM_CHANNEL_ID" ]]; then
+            echo "TELEGRAM_CHANNEL_ID is not configured; skipping Telegram announcement."
             exit 0
           fi
 
@@ -129,7 +138,7 @@ jobs:
           body = "\n".join(format_line(line) for line in chinese_release_lines(notes)).strip()
 
           print(json.dumps({
-              "chat_id": "@PiPixivChannel",
+              "chat_id": os.environ["TELEGRAM_CHANNEL_ID"],
               "text": body,
               "parse_mode": "MarkdownV2",
               "link_preview_options": {

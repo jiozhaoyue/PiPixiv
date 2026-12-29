@@ -106,22 +106,31 @@ def build_candidate_issues(
             f"## 验收标准\n"
             f"{feat.get('acceptance')}\n\n"
             f"## 自动化说明\n"
-            f"本 Issue 由 `scripts/ecosystem_radar.py` 基于全 Pixiv 生态功能矩阵自动生成；打上 `agent-ready` 标签后可由 `.github/workflows/auto-feature-pr.yml` 自动拉起分支与编码 Agent 提 PR。\n"
+            f"本 Issue 由 `scripts/ecosystem_radar.py` 基于全 Pixiv 生态功能矩阵自动生成，供人工排期与真实 PR 实现引用。\n"
         )
         candidates.append(
             {
                 "fingerprint": fp,
                 "title": f"[Feature][{feat.get('priority')}] {feat['title']}",
                 "body": body,
-                "labels": ["ecosystem-radar", "enhancement", "agent-ready"],
+                "labels": ["ecosystem-radar", "enhancement"],
             }
         )
 
+    tracked_release_repos = {
+        "darriousliu/PiPixiv",
+        "Pixeval/Pixeval",
+        "Notsfsssf/pixez-flutter",
+        "txperl/PixivBiu",
+        "magic-cucumber/Pixiv-MultiPlatform",
+        "redtidev1918/PixivFlow",
+        "book000/pixivts",
+    }
     for snap in snapshots:
         rel = snap.get("latest_release")
         if not rel or not rel.get("tag"):
             continue
-        if snap["repo"] not in ("darriousliu/PiPixiv", "Pixeval/Pixeval", "Notsfsssf/pixez-flutter"):
+        if snap["repo"] not in tracked_release_repos:
             continue
         fp = fingerprint_for(f"release:{snap['repo']}:{rel['tag']}")
         body = (
@@ -249,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
 
     created = 0
     if args.create_issues:
-        ensure_labels(args.target_repo, ["ecosystem-radar", "enhancement", "agent-ready"])
+        ensure_labels(args.target_repo, ["ecosystem-radar", "enhancement"])
         existing = list_existing_fingerprints(args.target_repo)
         for cand in candidates:
             if created >= args.max_issues:

@@ -40,7 +40,8 @@ class EcosystemRadarTest(unittest.TestCase):
         ]
         cands = ecosystem_radar.build_candidate_issues(matrix, snapshots)
         self.assertEqual(len(cands), 2)
-        self.assertIn("agent-ready", cands[0]["labels"])
+        self.assertNotIn("agent-ready", cands[0]["labels"])
+        self.assertIn("ecosystem-radar", cands[0]["labels"])
         self.assertIn("radar-fingerprint:", cands[0]["body"])
         self.assertIn("Pixeval/Pixeval v4.9.0", cands[1]["title"])
 

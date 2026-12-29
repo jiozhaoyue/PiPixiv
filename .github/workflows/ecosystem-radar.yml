@@ -1,4 +1,4 @@
-name: Ecosystem Radar & Feature Issue Bot
+name: Ecosystem Radar Report
 
 on:
   schedule:
@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       create_issues:
-        description: '是否自动为缺失高优特性和上游新版本创建去重 Feature Issue'
+        description: '可选：是否为缺失高优特性和上游新版本创建去重追踪 Issue'
         type: boolean
-        default: true
+        default: false
       max_issues:
         description: '单次最多自动创建的 Issue 数量'
         type: string
@@ -34,7 +34,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           ARGS="--report-out ecosystem-radar-report.md --max-issues ${{ inputs.max_issues || '5' }}"
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.create_issues }}" = "true" ]; then
+          if [ "${{ inputs.create_issues }}" = "true" ]; then
             ARGS="$ARGS --create-issues"
           fi
           python3 scripts/ecosystem_radar.py $ARGS

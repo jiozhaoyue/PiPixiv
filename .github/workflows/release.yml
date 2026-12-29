@@ -3,11 +3,27 @@ on:
   push:
     tags:
       - 'v*'
+      - 'app-v*'
   workflow_dispatch:
     inputs:
       name:
         description: "Release-Build"
         default: "Generate release build"
+      edition:
+        description: "构建产品轨（pure 纯净版 / store 商店合规版 / plus 引擎增强版）"
+        type: choice
+        options:
+          - pure
+          - store
+          - plus
+        default: pure
+      prerelease:
+        description: "标记为预发布版（prerelease）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
 
 jobs:
   preflight:
@@ -465,48 +481,86 @@ jobs:
 
   release:
     needs: [ android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      always() && !cancelled() &&
+      (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/app-v')) &&
+      needs.desktop-linux.result != 'failure' &&
+      needs.verify-desktop-linux.result != 'failure' &&
+      needs.desktop-windows.result != 'failure' &&
+      needs.desktop-macos.result != 'failure' &&
+      needs.ios.result != 'failure' &&
+      needs.android-foss.result != 'failure' &&
+      needs.android-default.result != 'failure'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      - name: Download all artifacts
+      - name: Download all available artifacts
         uses: actions/download-artifact@v8
         with:
           path: artifacts
 
-      - name: Get tag name
-        run: echo "VERSION_TAG=${GITHUB_REF/refs\/tags\//}" >> $GITHUB_ENV
-
-      - name: Rename release artifacts
+      - name: Resolve tag and prerelease flag
         run: |
-          mv artifacts/android-foss-apk/*.apk artifacts/android-foss-apk/PiPixiv-${VERSION_TAG}-android-foss.apk
-          mv artifacts/android-default-apk/*.apk artifacts/android-default-apk/PiPixiv-${VERSION_TAG}-android-default.apk
-          mv artifacts/linux-artifacts/AppImage/*.AppImage artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-x86_64.AppImage
-          mv artifacts/linux-artifacts/deb/*.deb artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.deb
-          mv artifacts/windows-artifacts/*.msi artifacts/windows-artifacts/PiPixiv-${VERSION_TAG}-windows-x86_64.msi
-          mv artifacts/macos-artifacts/*.dmg artifacts/macos-artifacts/PiPixiv-${VERSION_TAG}-macos-arm64.dmg
-          mv artifacts/ios-artifacts/*.ipa artifacts/ios-artifacts/PiPixiv-${VERSION_TAG}-ios.ipa
+          VERSION_TAG="${GITHUB_REF#refs/tags/}"
+          EDITION="${{ inputs.edition || 'pure' }}"
+          IS_PRE="false"
+          if [[ "${{ inputs.prerelease }}" == "true" || "$VERSION_TAG" =~ -(rc|alpha|beta|nightly|dev) ]]; then
+            IS_PRE="true"
+          fi
+          echo "VERSION_TAG=$VERSION_TAG" >> "$GITHUB_ENV"
+          echo "EDITION=$EDITION" >> "$GITHUB_ENV"
+          echo "IS_PRE=$IS_PRE" >> "$GITHUB_ENV"
 
-      - name: Create Release
+      - name: Stage available release assets and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+
+          copy_one() {
+            local pattern="$1"
+            local dest="$2"
+            shopt -s nullglob
+            local matches=( $pattern )
+            shopt -u nullglob
+            if [ "${#matches[@]}" -eq 1 ] && [ -f "${matches[0]}" ]; then
+              cp "${matches[0]}" "release-assets/$dest"
+              echo "STAGED: $dest"
+            elif [ "${#matches[@]}" -gt 1 ]; then
+              echo "::warning::Multiple files matched $pattern; skipping ambiguous copy."
+            else
+              echo "SKIPPED (not built): $dest"
+            fi
+          }
+
+          copy_one "artifacts/android-foss-apk/*.apk" "PiPixiv-${VERSION_TAG}-android-foss.apk"
+          copy_one "artifacts/android-default-apk/*.apk" "PiPixiv-${VERSION_TAG}-android-default.apk"
+          copy_one "artifacts/linux-artifacts/AppImage/*.AppImage" "PiPixiv-${VERSION_TAG}-x86_64.AppImage"
+          copy_one "artifacts/linux-artifacts/deb/*.deb" "PiPixiv-${VERSION_TAG}-linux-x86_64.deb"
+          copy_one "artifacts/windows-artifacts/*.msi" "PiPixiv-${VERSION_TAG}-windows-x86_64.msi"
+          copy_one "artifacts/macos-artifacts/*.dmg" "PiPixiv-${VERSION_TAG}-macos-arm64.dmg"
+          copy_one "artifacts/ios-artifacts/*.ipa" "PiPixiv-${VERSION_TAG}-ios.ipa"
+
+          if [ -z "$(ls -A release-assets)" ]; then
+            echo "::error::No release assets were produced."
+            exit 1
+          fi
+
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: Create Release Draft
         uses: softprops/action-gh-release@v3
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN || github.token }}
         with:
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.GH_TOKEN || github.token }}
           tag_name: ${{ env.VERSION_TAG }}
           name: PiPixiv ${{ env.VERSION_TAG }}
           body: |
-            Release ${{ env.VERSION_TAG }}
+            Release ${{ env.VERSION_TAG }} (edition: ${{ env.EDITION }})
           draft: true
           fail_on_unmatched_files: true
-          prerelease: false
-          files: |
-            artifacts/android-foss-apk/**/*.apk
-            artifacts/android-default-apk/**/*.apk
-            artifacts/linux-artifacts/*.AppImage
-            artifacts/linux-artifacts/*.deb
-            artifacts/windows-artifacts/**/*.msi
-            artifacts/macos-artifacts/**/*.dmg
-            artifacts/ios-artifacts/*.ipa
+          prerelease: ${{ env.IS_PRE == 'true' }}
+          files: release-assets/*
