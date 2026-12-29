@@ -76,11 +76,15 @@
 - [x] 已提交并推送第二批（`engine/` 纯格式化 + 门禁、以及新增工作流与安全配置）至 `690028d1`，SHA 校验一致
 - [x] 已 Squash Merge PR `#11`（`cross-spawn 7.0.6 -> 7.1.2`）并删除远端分支，同步 `master` 至 `dc5c9c5f`
 - [x] 已触发 `release.yml` 演练（`52624487213`，`edition=pure`, `prerelease=true`）以及 `upstream-sync.yml` / `nightly.yml` 演练
-- [x] `Upstream Sync` (`52624520215`) 演练 `success`（8s）；Alembic 迁移往返（`0001_initial_schema -> None -> 0001_initial_schema`）实测通过；`engine/docs/` 零旧端口/旧角色/旧基线漂移
-- [x] 修复 `kmp-fast-ci.yml` / `engine-ci.yml` / `web-ci.yml` 的 `concurrency.group`（补入 `${{ github.workflow }}` 隔离 `workflow_call` 与 `push`）并移除 `scripts/ecosystem_radar.py` 残留废弃 `agent-ready` 标签色值
-- [ ] 待验收：最新推送的 CI、`CodeQL`、`Nightly Smoke Checks` (`52624526086`) 与 `Production Builds` (`52624487213`) 全部完成后收口
+- [x] `Upstream Sync` (`52624520215`) 演练 `success`（8s）；`CodeQL` (`52624478009`) `success`；`Nightly Smoke Checks` (`52624526086`，含 `localizations` / `kmp-fast-ci` / `engine-ci` / `web-ci`) `success`；Alembic 迁移往返（`0001_initial_schema -> None -> 0001_initial_schema`）实测通过；`engine/docs/` 零旧端口/旧角色/旧基线漂移
+- [x] 修复 `kmp-fast-ci.yml` / `engine-ci.yml` / `web-ci.yml` 的 `concurrency.group`（补入 `${{ github.workflow }}` 隔离 `workflow_call` 与 `push`）并移除 `scripts/ecosystem_radar.py` 残留废弃 `agent-ready` 标签色值（已推送 `bc1296f8`）
+- [x] 按用户确认落盘后续产品与双端协同路线图：`docs/rfcs/product-roadmap.md`（`Status: Proposed`）
+- [x] `bc1296f8` 全部 6 条远端 CI 已 `success`：`Gitleaks Secret Scan` (`52624696752`)、`Workflows & Scripts Lint` (`52624696753`)、`Web CI` (`52624696805`)、`Engine CI` (`52624696742`)、`KMP Fast Checks` (`52624696845`)、`CodeQL` (`52624695155`)
+- [x] 记录非阻断提示：GitHub Actions 标注 `docker/build-push-action@v6`、`docker/setup-buildx-action@v3`、`astral-sh/setup-uv@v5` 仍面向 Node.js 20（当前强制运行于 Node.js 24 且全绿），待后续统一评估升级
+- [ ] 待验收：`pipixiv-watch-release`（`Production Builds 52624487213` 四端演练）完成后标 `COMPLETED`
 
 ## 4. 阻塞与待决策项
 
-- `store` 轨独立品牌名、`applicationId` / `bundleID` 与 npm `@<scope>`（业务与上架前置，不阻塞当前非业务稳定性加固）。
-- 仓库暂无签名 Secrets 与 `TELEGRAM_CHANNEL_ID`，签名产包与 Telegram 推送待后续按需配置。
+- **非业务遗留（非阻断）**：Dependabot `#44`（`engine/uv.lock` / `pillow 13.0.0` / `medium` / 无补丁版本；默认 Docker 镜像不含 `pillow`）；Node.js 20 弃用提示涉及的 3 个 Action 后续择机升级。
+- **业务与上架前置（见 `docs/rfcs/product-roadmap.md`）**：M1 启动引擎驾驶舱 UI；M4 启动前本机探针核验 AMD ROCm/MIGraphX 或 DirectML；M5 拍板 `store` 轨独立品牌名、`applicationId` / `bundleID` 与 npm `@<scope>`。
+- **外部凭据**：仓库暂无签名 Secrets 与 `TELEGRAM_CHANNEL_ID`，签名产包与 Telegram 推送按需后续配置。
