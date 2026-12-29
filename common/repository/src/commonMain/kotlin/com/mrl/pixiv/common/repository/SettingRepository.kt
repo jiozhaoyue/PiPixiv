@@ -21,6 +21,7 @@ import com.mrl.pixiv.common.data.setting.SearchSettings
 import com.mrl.pixiv.common.data.setting.SettingTheme
 import com.mrl.pixiv.common.data.setting.UserPreference
 import com.mrl.pixiv.common.data.setting.normalizeDesktopUiScale
+import com.mrl.pixiv.common.data.setting.normalizeMaxConcurrentDownloads
 import com.mrl.pixiv.common.data.setting.toAccountPreference
 import com.mrl.pixiv.common.data.setting.toDevicePreference
 import com.mrl.pixiv.common.data.setting.toUserPreference
@@ -110,6 +111,10 @@ object SettingRepository : MMKVApp, AccountScoped {
     private val userPreference = MutableStateFlow(devicePreference.toUserPreference(AccountPreference()))
     val userPreferenceFlow = userPreference.asStateFlow()
 
+    init {
+        syncDownloadConcurrency()
+    }
+
     override fun reload() = withAccountStorageLock {
         devicePreference = readDevicePreference(this, legacy)
         accountPreference.reload(AccountStore.activeUserId)
@@ -122,6 +127,11 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     private fun publish() {
         userPreference.value = devicePreference.toUserPreference(accountPreference.flow.value)
+        syncDownloadConcurrency()
+    }
+
+    private fun syncDownloadConcurrency() {
+        DownloadConcurrencyControl.syncMaxConcurrentDownloads(devicePreference.maxConcurrentDownloads)
     }
 
     private fun update(userId: Long = AccountStore.activeUserId, transform: (UserPreference) -> UserPreference) {
@@ -183,6 +193,10 @@ object SettingRepository : MMKVApp, AccountScoped {
         it.copy(downloadSubFolderByUser = enable)
     }
 
+    fun setMaxConcurrentDownloads(count: Int) = update {
+        it.copy(maxConcurrentDownloads = normalizeMaxConcurrentDownloads(count))
+    }
+
     fun setSpanCountPortrait(count: Int) = update {
         it.copy(spanCountPortrait = count)
     }
@@ -227,14 +241,38 @@ object SettingRepository : MMKVApp, AccountScoped {
     }
 
     fun setBrowsingSettings(settings: BrowsingSettings) {
+        val normalized = settings.normalized()
         val previous = userPreference.value.browsingSettings
         update {
-            it.copy(browsingSettings = settings)
+            it.copy(browsingSettings = normalized)
         }
         NovelFilterSettingsChanges.notifyIfChanged(
             previous = previous,
-            current = settings,
+            current = normalized,
         )
+    }
+
+    /** 原子更新作品详情三栏的左右分栏比例；数值未变化时跳过写入。 */
+    fun setPictureThreePaneSplit(leftFraction: Float, rightFraction: Float) {
+        val (normalizedLeft, normalizedRight) = BrowsingSettings.normalizePictureThreePaneSplit(
+            leftFraction = leftFraction,
+            rightFraction = rightFraction,
+        )
+        val current = userPreference.value.browsingSettings
+        if (
+            current.pictureThreePaneLeftFraction == normalizedLeft &&
+            current.pictureThreePaneRightFraction == normalizedRight
+        ) {
+            return
+        }
+        update {
+            it.copy(
+                browsingSettings = it.browsingSettings.copy(
+                    pictureThreePaneLeftFraction = normalizedLeft,
+                    pictureThreePaneRightFraction = normalizedRight,
+                ),
+            )
+        }
     }
 
     fun setSearchSettings(settings: SearchSettings) = update {
@@ -273,6 +311,7 @@ object SettingRepository : MMKVApp, AccountScoped {
             preference.copy(
                 appApiProxyHost = current.appApiProxyHost,
                 desktopUiScale = current.desktopUiScale,
+                maxConcurrentDownloads = normalizeMaxConcurrentDownloads(preference.maxConcurrentDownloads),
             )
         }
     }
