@@ -2,7 +2,7 @@
 
 - **状态**：IN_PROGRESS
 - **目标**：在推进业务功能开发之前，补全并验证所有非业务底座（CI/CD 流水线、发布可靠性、安全门禁、依赖与仓库治理、脚本健壮性、跨平台规范），确保全链路稳定可复现。
-- **基线提交**：`4620b6eb` → 第一批加固已推送 `c07ed0a1`（`master`，与 `origin/master` 同步）
+- **基线提交**：`4620b6eb` → 第一批加固 `c07ed0a1` → 第二批纯格式化与基础设施 `690028d1` → PR `#11` 合并 `dc5c9c5f`（`master`，与 `origin/master` 同步）
 
 ## 1. 远端快照与已核实事实
 
@@ -72,7 +72,13 @@
 - [x] 已按用户确认落盘第二批全部 7 项非业务基础设施：`.gitleaks.toml` + `gitleaks.yml`、`workflows-lint.yml`、`upstream-sync.yml`、`nightly.yml`（复用 `workflow_call`）、`.gitattributes` 全局 LF 与 Windows 脚本 CRLF、`engine/` 纯格式 `ruff format`（39 文件）与 `ruff format --check` 门禁、`web/next.config.ts` 安全响应头
 - [x] 本地 `.gitleaks.toml` 实测：1,914 个提交（46.41 MB）与工作区（15.38 MB）零泄漏通过；全部 16 条工作流 YAML 解析通过；`engine/` `ruff check` & `ruff format --check` 通过
 - [x] 按 `actionlint v1.7.12` 实测补齐 `.github/actionlint.yaml`（登记 `xcode-27`）并修复 `ecosystem-radar.yml`、`engine-release.yml`、`release.yml` 全部 6 处 `shellcheck` 提示
-- [ ] 待验收：复核 `actionlint` 零告警、提交并推送第二批改动、合并 PR `#11`（`cross-spawn 7.0.6 -> 7.1.2`）并验收远端 `Web CI` 与全部自动触发检查、触发 `release.yml`（`edition=pure`, `prerelease=true`）演练
+- [x] `actionlint v1.7.12 -shellcheck=shellcheck` 复核通过（零报错零告警）
+- [x] 已提交并推送第二批（`engine/` 纯格式化 + 门禁、以及新增工作流与安全配置）至 `690028d1`，SHA 校验一致
+- [x] 已 Squash Merge PR `#11`（`cross-spawn 7.0.6 -> 7.1.2`）并删除远端分支，同步 `master` 至 `dc5c9c5f`
+- [x] 已触发 `release.yml` 演练（`52624487213`，`edition=pure`, `prerelease=true`）以及 `upstream-sync.yml` / `nightly.yml` 演练
+- [x] `Upstream Sync` (`52624520215`) 演练 `success`（8s）；Alembic 迁移往返（`0001_initial_schema -> None -> 0001_initial_schema`）实测通过；`engine/docs/` 零旧端口/旧角色/旧基线漂移
+- [x] 修复 `kmp-fast-ci.yml` / `engine-ci.yml` / `web-ci.yml` 的 `concurrency.group`（补入 `${{ github.workflow }}` 隔离 `workflow_call` 与 `push`）并移除 `scripts/ecosystem_radar.py` 残留废弃 `agent-ready` 标签色值
+- [ ] 待验收：最新推送的 CI、`CodeQL`、`Nightly Smoke Checks` (`52624526086`) 与 `Production Builds` (`52624487213`) 全部完成后收口
 
 ## 4. 阻塞与待决策项
 

@@ -177,7 +177,6 @@ def ensure_labels(target_repo: str, labels: list[str]) -> None:
     colors = {
         "ecosystem-radar": "1d76db",
         "enhancement": "a2eeef",
-        "agent-ready": "0e8a16",
     }
     for label in labels:
         subprocess.run(

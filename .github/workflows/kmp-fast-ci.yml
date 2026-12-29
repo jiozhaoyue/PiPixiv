@@ -39,7 +39,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: kmp-fast-${{ github.ref }}
+  group: kmp-fast-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
