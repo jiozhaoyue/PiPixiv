@@ -112,9 +112,12 @@ class AccountPool:
             return acc
         rows = self.session.execute(select(Account).where(Account.status == "active")).scalars().all()
         candidates = [
-            a for a in rows
-            if routable(HealthState(score=a.health_score, quota_used=a.quota_used,
-                                    consecutive_429=a.consecutive_429), self._health_cfg())
+            a
+            for a in rows
+            if routable(
+                HealthState(score=a.health_score, quota_used=a.quota_used, consecutive_429=a.consecutive_429),
+                self._health_cfg(),
+            )
         ]
         if not candidates:
             raise ValueError("no routable active account (all below min_score_route?)")
@@ -158,8 +161,12 @@ class AccountPool:
         )
 
     def _health_cfg(self) -> dict[str, Any]:
-        return (self.cfg.get("accounts", {}).get("health")
-                or {"start_score": 100.0, "penalty_per_429": 15.0, "penalty_per_quota": 0.01, "min_score_route": 40.0})
+        return self.cfg.get("accounts", {}).get("health") or {
+            "start_score": 100.0,
+            "penalty_per_429": 15.0,
+            "penalty_per_quota": 0.01,
+            "min_score_route": 40.0,
+        }
 
     def _cfg_list(self, key: str) -> list[str]:
         return self.cfg.get("accounts", {}).get(key, ["account_follows", "account_bookmarks"])

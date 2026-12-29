@@ -14,11 +14,11 @@ from pixall.core.ports import PostDTO
 
 @dataclass(frozen=True)
 class RuleSpec:
-    mode: str            # black | white
-    rule_type: str       # tag | creator | keyword
+    mode: str  # black | white
+    rule_type: str  # tag | creator | keyword
     rule_value: str
-    scope: str = "global"          # global | account | target | creator
-    scope_ref: str | None = None   # account/target 作用域的引用 ID；creator 白名单=画师 ID
+    scope: str = "global"  # global | account | target | creator
+    scope_ref: str | None = None  # account/target 作用域的引用 ID；creator 白名单=画师 ID
 
 
 @dataclass(frozen=True)
@@ -38,8 +38,13 @@ def _hit(rule: RuleSpec, post: PostDTO) -> bool:
     return False
 
 
-def evaluate(post: PostDTO, rules: list[RuleSpec], *, context_account_id: str | None = None,
-             context_target: str | None = None) -> Decision:
+def evaluate(
+    post: PostDTO,
+    rules: list[RuleSpec],
+    *,
+    context_account_id: str | None = None,
+    context_target: str | None = None,
+) -> Decision:
     """对单个候选作品求值。
 
     返回 Decision(vetoed=True, reason=...) 或 Decision(vetoed=False)。
@@ -49,19 +54,21 @@ def evaluate(post: PostDTO, rules: list[RuleSpec], *, context_account_id: str | 
     3. 其余放行。
     """
     blacks = [
-        r for r in rules
+        r
+        for r in rules
         if r.mode == "black"
-        and (r.scope == "global"
-             or (r.scope == "account" and r.scope_ref and r.scope_ref == context_account_id)
-             or (r.scope == "target" and r.scope_ref and r.scope_ref == context_target))
+        and (
+            r.scope == "global"
+            or (r.scope == "account" and r.scope_ref and r.scope_ref == context_account_id)
+            or (r.scope == "target" and r.scope_ref and r.scope_ref == context_target)
+        )
     ]
     for r in blacks:
         if _hit(r, post):
             return Decision(True, f"black:{r.rule_type}:{r.rule_value}({r.scope})")
 
     whites_for_creator = [
-        r for r in rules
-        if r.mode == "white" and r.scope == "creator" and r.scope_ref == post.creator_id
+        r for r in rules if r.mode == "white" and r.scope == "creator" and r.scope_ref == post.creator_id
     ]
     if whites_for_creator and not any(_hit(r, post) for r in whites_for_creator):
         return Decision(True, f"white_only:no_match:{post.creator_id}")

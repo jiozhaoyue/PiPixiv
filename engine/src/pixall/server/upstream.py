@@ -114,7 +114,7 @@ def rewrite_image_urls(node: Any, pximg_host: str) -> Any:
     if isinstance(node, list):
         return [rewrite_image_urls(v, pximg_host) for v in node]
     if isinstance(node, str) and node.startswith(prefix):
-        return PXIMG_ROUTE + node[len(prefix):]
+        return PXIMG_ROUTE + node[len(prefix) :]
     return node
 
 

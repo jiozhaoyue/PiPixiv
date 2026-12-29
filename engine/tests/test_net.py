@@ -17,13 +17,14 @@ CFG_NET = {
         "channel": "auto",
         "proxy_url": "",
         "user_agent": "PixAll/0.0.1",
-        "probe": {"channels": [
-            {"kind": "sni_direct", "url": "https://ok.test/emoji"},
-            {"kind": "reverse_proxy", "url": "https://bad.test/"},
-            {"kind": "proxy", "url": "https://ok2.test/emoji", "use_proxy": True},
-        ]},
-        "pximg": {"referer": "https://www.pixiv.net/", "host": "i.pximg.net",
-                  "reverse_proxy_base": ""},
+        "probe": {
+            "channels": [
+                {"kind": "sni_direct", "url": "https://ok.test/emoji"},
+                {"kind": "reverse_proxy", "url": "https://bad.test/"},
+                {"kind": "proxy", "url": "https://ok2.test/emoji", "use_proxy": True},
+            ]
+        },
+        "pximg": {"referer": "https://www.pixiv.net/", "host": "i.pximg.net", "reverse_proxy_base": ""},
     },
     "risk": {
         "profile": "standard",
@@ -69,7 +70,9 @@ def test_explicit_channel_kind_filters():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200)
 
-    picked = asyncio.run(select_channel(cfg, client=httpx.AsyncClient(transport=httpx.MockTransport(handler))))
+    picked = asyncio.run(
+        select_channel(cfg, client=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    )
     assert picked.kind == "proxy"
 
 
@@ -90,7 +93,7 @@ def test_limiter_spacing_with_fake_clock():
         return w0, w1
 
     w0, w1 = asyncio.run(run())
-    assert w0 == 0.0          # 首个请求不等待
+    assert w0 == 0.0  # 首个请求不等待
     assert abs(w1 - 1.5) < 1e-6  # 补足到间隔 2.0
 
 
@@ -99,7 +102,9 @@ def test_limiter_from_config_profile_and_hour_curve():
     cfg["risk"] = dict(CFG_NET["risk"])
     cfg["risk"]["hour_curve"] = {"enabled": True, **{str(h): 2.0 for h in range(24)}}
     lim = limiter_from_config(cfg, hour_now=14)
-    assert lim.current_interval(wall_hour=14) == 4.0  # standard 2.0 × 曲线 2.0 × 抖动(1.0..1.0 固定值时为 1.0)
+    assert (
+        lim.current_interval(wall_hour=14) == 4.0
+    )  # standard 2.0 × 曲线 2.0 × 抖动(1.0..1.0 固定值时为 1.0)
 
 
 def test_image_headers_referer_and_ua():
@@ -110,8 +115,11 @@ def test_image_headers_referer_and_ua():
 
 def test_pximg_proxy_rewrite_only_for_declared_host():
     cfg = dict(CFG_NET)
-    cfg["net"]["pximg"] = {"referer": "r", "host": "i.pximg.net",
-                           "reverse_proxy_base": "https://rp.invalid/pix"}
+    cfg["net"]["pximg"] = {
+        "referer": "r",
+        "host": "i.pximg.net",
+        "reverse_proxy_base": "https://rp.invalid/pix",
+    }
     px = "https://i.pximg.net/img-master/a.jpg"
     assert proxied_url_or_direct(px, cfg) == "https://rp.invalid/pix/img-master/a.jpg"
     other = "https://cdn.fanbox.cc/f/a.jpg"

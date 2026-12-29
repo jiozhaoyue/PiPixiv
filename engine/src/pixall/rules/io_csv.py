@@ -24,9 +24,13 @@ def import_rules(text: str) -> list[RuleSpec]:
     for row in csv.DictReader(io.StringIO(text)):
         if not row.get("mode"):
             continue
-        out.append(RuleSpec(
-            mode=row["mode"], rule_type=row["rule_type"], rule_value=row["rule_value"],
-            scope=row.get("scope") or "global",
-            scope_ref=row.get("scope_ref") or None,
-        ))
+        out.append(
+            RuleSpec(
+                mode=row["mode"],
+                rule_type=row["rule_type"],
+                rule_value=row["rule_value"],
+                scope=row.get("scope") or "global",
+                scope_ref=row.get("scope_ref") or None,
+            )
+        )
     return out

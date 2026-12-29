@@ -154,9 +154,7 @@ def pull(
         typer.echo(f"ERROR: {result['error']}")
         raise typer.Exit(1)
     if dry_run:
-        typer.echo(
-            f"discovered={result['discovered']} queued={result['queued']} vetoed={result['vetoed']}"
-        )
+        typer.echo(f"discovered={result['discovered']} queued={result['queued']} vetoed={result['vetoed']}")
     else:
         typer.echo(
             f"queued={result['queued']} vetoed={result['vetoed']} "

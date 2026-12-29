@@ -54,8 +54,14 @@ def post_to_dict(post: Post, files: list[File]) -> dict:
         "tags": post.tags,
         "cloud_status": post.cloud_status,
         "files": [
-            {"page": f.page, "url": f.url, "local_path": f.local_path,
-             "status": f.status, "retry_count": f.retry_count, "last_error": f.last_error}
+            {
+                "page": f.page,
+                "url": f.url,
+                "local_path": f.local_path,
+                "status": f.status,
+                "retry_count": f.retry_count,
+                "last_error": f.last_error,
+            }
             for f in sorted(files, key=lambda x: x.page)
         ],
         "updated_at": post.updated_at.isoformat() if post.updated_at else None,

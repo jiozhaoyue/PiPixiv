@@ -18,9 +18,7 @@ else:
 
 
 def _chapter_html(title: str, text: str, language: str) -> str:
-    paras = "\n".join(
-        f"<p>{escape(line.strip())}</p>" for line in text.splitlines() if line.strip()
-    )
+    paras = "\n".join(f"<p>{escape(line.strip())}</p>" for line in text.splitlines() if line.strip())
     return (
         f'<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="{escape(language)}">'
         f"<head><title>{escape(title)}</title></head>"
@@ -41,7 +39,9 @@ def write_epub(
 ) -> None:
     """使用 ebooklib 写出合规 EPUB 3。chapters: [{"title": ..., "text": ...}]。"""
     if epub is None:
-        raise ImportError("ebooklib is required for EPUB export; install with `pixall[epub]`") from _IMPORT_ERR
+        raise ImportError(
+            "ebooklib is required for EPUB export; install with `pixall[epub]`"
+        ) from _IMPORT_ERR
 
     lang = (language or "zh").strip()
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)

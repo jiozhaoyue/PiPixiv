@@ -58,7 +58,9 @@ class Post(Base):
     creator_id: Mapped[str] = mapped_column(String(64), index=True)
     creator_name: Mapped[str] = mapped_column(String(256), default="")
     title: Mapped[str] = mapped_column(String(512), default="")
-    post_type: Mapped[str] = mapped_column(String(16), default="illust")  # illust|manga|ugoira|novel|audio|video|file|other
+    post_type: Mapped[str] = mapped_column(
+        String(16), default="illust"
+    )  # illust|manga|ugoira|novel|audio|video|file|other
     page_count: Mapped[int] = mapped_column(Integer, default=1)
     tags: Mapped[list] = mapped_column(JSON, default=list)
     cloud_status: Mapped[str] = mapped_column(String(16), default="active")  # active|deleted|hidden
@@ -77,7 +79,9 @@ class File(Base):
     page: Mapped[int] = mapped_column(Integer, default=0)
     url: Mapped[str] = mapped_column(String(1024), default="")
     local_path: Mapped[str] = mapped_column(String(1024), default="")
-    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|downloading|downloaded|failed|dead
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending"
+    )  # pending|downloading|downloaded|failed|dead
     retry_count: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str] = mapped_column(String(1024), default="")
     content_length: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -110,7 +114,9 @@ class Job(Base):
     source_type: Mapped[str] = mapped_column(String(64))
     source_params: Mapped[dict] = mapped_column(JSON, default=dict)
     account_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("accounts.id"), nullable=True)
-    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|running|paused|done|failed|canceled
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending"
+    )  # pending|running|paused|done|failed|canceled
     error: Mapped[str] = mapped_column(String(1024), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

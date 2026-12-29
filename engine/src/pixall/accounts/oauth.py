@@ -25,11 +25,13 @@ def generate_pkce_pair(*, nbytes: int = 32) -> tuple[str, str]:
 def build_authorize_url(cfg: dict, code_challenge: str) -> str:
     """登录页 URL（用户在浏览器完成登录，回调 URL 中取 code）。"""
     p = cfg["adapters"]["pixiv"]
-    qs = urlencode({
-        "code_challenge": code_challenge,
-        "code_challenge_method": "S256",
-        "client": "pixiv-android",
-    })
+    qs = urlencode(
+        {
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+            "client": "pixiv-android",
+        }
+    )
     return f"{p['app_api_base']}/web/v1/login?{qs}"
 
 
@@ -58,7 +60,9 @@ def _auth_headers(cfg: dict) -> dict[str, str]:
     }
 
 
-async def exchange_code(cfg: dict, code: str, code_verifier: str, *, client: httpx.AsyncClient | None = None) -> dict:
+async def exchange_code(
+    cfg: dict, code: str, code_verifier: str, *, client: httpx.AsyncClient | None = None
+) -> dict:
     """code + verifier → token 响应（含 refresh_token）。"""
     p = cfg["adapters"]["pixiv"]
     data = {

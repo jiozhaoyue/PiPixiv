@@ -199,7 +199,9 @@ def test_worker_true_concurrency(tmp_path):
             ),
         )
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-        w = DownloadWorker(s, BASE_CFG, client, AsyncRateLimiter(0, clock=lambda: 0.0), archive_dir=str(tmp_path))
+        w = DownloadWorker(
+            s, BASE_CFG, client, AsyncRateLimiter(0, clock=lambda: 0.0), archive_dir=str(tmp_path)
+        )
         stats = asyncio.run(w.run_once())
         assert stats.ok == 3
         assert state["peak"] >= 2  # 证明是真并发而非串行 for 循环
@@ -224,7 +226,12 @@ def test_worker_cancel_keeps_items_pending(tmp_path):
         )
         client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, content=b"x")))
         w = DownloadWorker(
-            s, BASE_CFG, client, AsyncRateLimiter(0, clock=lambda: 0.0), archive_dir=str(tmp_path), control=ctrl
+            s,
+            BASE_CFG,
+            client,
+            AsyncRateLimiter(0, clock=lambda: 0.0),
+            archive_dir=str(tmp_path),
+            control=ctrl,
         )
         stats = asyncio.run(w.run_once())
         assert stats.canceled == 1 and stats.ok == 0
@@ -348,7 +355,9 @@ def test_worker_novel_fails_instead_of_empty_file(tmp_path):
             ),
         )
         client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200)))
-        w = DownloadWorker(s, BASE_CFG, client, AsyncRateLimiter(0, clock=lambda: 0.0), archive_dir=str(tmp_path))
+        w = DownloadWorker(
+            s, BASE_CFG, client, AsyncRateLimiter(0, clock=lambda: 0.0), archive_dir=str(tmp_path)
+        )
         stats = asyncio.run(w.run_once())
         assert stats.ok == 0 and stats.failed == 1
         assert list(tmp_path.rglob("*.txt")) == []
@@ -371,7 +380,12 @@ def test_worker_novel_downloads_and_builds_epub(tmp_path):
         )
 
         async def fetch_novel(nid: str):
-            return {"text": "雨落下来。\n\n故事开始。", "userName": "Kana", "language": "zh", "seriesTitle": "短篇集"}
+            return {
+                "text": "雨落下来。\n\n故事开始。",
+                "userName": "Kana",
+                "language": "zh",
+                "seriesTitle": "短篇集",
+            }
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200)))
         w = DownloadWorker(
@@ -438,8 +452,19 @@ def test_vault_keyring_backend_roundtrip_and_delete():
 def test_server_fail_closed_cors_and_bearer_auth(tmp_path):
     cfg = {
         **BASE_CFG,
-        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "auth.db"), "postgres_dsn": "", "mysql_dsn": ""},
-        "server": {"host": "0.0.0.0", "port": 4001, "role": "server", "cors_origins": [], "api_token_env": "PIXALL_TEST_API_TOK"},
+        "storage": {
+            "backend": "sqlite",
+            "sqlite_path": str(tmp_path / "auth.db"),
+            "postgres_dsn": "",
+            "mysql_dsn": "",
+        },
+        "server": {
+            "host": "0.0.0.0",
+            "port": 4001,
+            "role": "server",
+            "cors_origins": [],
+            "api_token_env": "PIXALL_TEST_API_TOK",
+        },
     }
     # 缺失 vault key → 拒绝启动
     with pytest.raises(VaultKeyError):
@@ -465,7 +490,9 @@ def test_server_fail_closed_cors_and_bearer_auth(tmp_path):
     assert r_auth.json()["jobs_total"] == 0
 
     # 路径穿越拦截
-    r_trav = client.get("/upstream/pixiv/v1/../../etc/passwd", headers={"Authorization": "Bearer secret-token"})
+    r_trav = client.get(
+        "/upstream/pixiv/v1/../../etc/passwd", headers={"Authorization": "Bearer secret-token"}
+    )
     assert r_trav.status_code in (400, 404)
 
 
@@ -494,7 +521,12 @@ def test_upstream_relay_refreshes_token_on_401(tmp_path, monkeypatch):
     monkeypatch.setenv("PIXALL_TEST_TOKEN_KEY", "test-master-key")
     cfg = {
         **BASE_CFG,
-        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "up.db"), "postgres_dsn": "", "mysql_dsn": ""},
+        "storage": {
+            "backend": "sqlite",
+            "sqlite_path": str(tmp_path / "up.db"),
+            "postgres_dsn": "",
+            "mysql_dsn": "",
+        },
     }
     eng = build_engine(cfg)
     init_db(eng)
@@ -534,7 +566,12 @@ def test_job_runner_login_refresh_hook_writes_back_token(tmp_path, monkeypatch):
     monkeypatch.setenv("PIXALL_TEST_TOKEN_KEY", "test-master-key")
     cfg = {
         **BASE_CFG,
-        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "job.db"), "postgres_dsn": "", "mysql_dsn": ""},
+        "storage": {
+            "backend": "sqlite",
+            "sqlite_path": str(tmp_path / "job.db"),
+            "postgres_dsn": "",
+            "mysql_dsn": "",
+        },
     }
     eng = build_engine(cfg)
     init_db(eng)
@@ -642,7 +679,12 @@ def test_server_library_pagination_rules_crud_and_events(tmp_path):
 
     cfg = {
         **BASE_CFG,
-        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "lib.db"), "postgres_dsn": "", "mysql_dsn": ""},
+        "storage": {
+            "backend": "sqlite",
+            "sqlite_path": str(tmp_path / "lib.db"),
+            "postgres_dsn": "",
+            "mysql_dsn": "",
+        },
         "server": {"host": "127.0.0.1", "port": 4001, "role": "standalone", "cors_origins": []},
     }
     app = create_app(cfg, vault=TokenVault("k"))
@@ -693,10 +735,13 @@ def test_server_library_pagination_rules_crud_and_events(tmp_path):
         )
         assert r_add.status_code == 200
         rule_id = r_add.json()["id"]
-        assert client.post(
-            "/api/v1/rules",
-            json={"mode": "black", "rule_type": "tag", "rule_value": "ai-gen", "scope": "global"},
-        ).status_code == 409
+        assert (
+            client.post(
+                "/api/v1/rules",
+                json={"mode": "black", "rule_type": "tag", "rule_value": "ai-gen", "scope": "global"},
+            ).status_code
+            == 409
+        )
         r_list = client.get("/api/v1/rules?mode=black&scope=global")
         assert r_list.status_code == 200 and len(r_list.json()) == 1
         assert client.delete(f"/api/v1/rules/{rule_id}").json() == {"deleted": True, "id": rule_id}

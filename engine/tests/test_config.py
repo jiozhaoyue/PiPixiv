@@ -14,19 +14,21 @@ def test_defaults_load(tmp_path: Path):
 
 def test_user_file_overrides_default(tmp_path: Path):
     user = tmp_path / "user.toml"
-    user.write_text('[engine]\ndownload_workers = 8\n', encoding="utf-8")
+    user.write_text("[engine]\ndownload_workers = 8\n", encoding="utf-8")
     cfg = load_config(file_path=user, env={})
     assert cfg["engine"]["download_workers"] == 8
     assert cfg["engine"]["scheduling_strategy"] == "round_robin"  # 未覆盖键保持默认
 
 
 def test_env_layer_parsing():
-    layer = _env_layer({
-        "PIXALL_ENGINE__DOWNLOAD_WORKERS": "12",
-        "PIXALL_NET__PROXY_URL": "http://127.0.0.1:7890",
-        "PIXALL_STORAGE__BACKEND": "postgresql",
-        "UNRELATED_X": "1",
-    })
+    layer = _env_layer(
+        {
+            "PIXALL_ENGINE__DOWNLOAD_WORKERS": "12",
+            "PIXALL_NET__PROXY_URL": "http://127.0.0.1:7890",
+            "PIXALL_STORAGE__BACKEND": "postgresql",
+            "UNRELATED_X": "1",
+        }
+    )
     assert layer["engine"]["download_workers"] == 12
     assert layer["net"]["proxy_url"] == "http://127.0.0.1:7890"
     assert "unrelated_x" not in layer
@@ -34,14 +36,14 @@ def test_env_layer_parsing():
 
 def test_env_overrides_user_file(tmp_path: Path):
     user = tmp_path / "user.toml"
-    user.write_text('[engine]\ndownload_workers = 8\n', encoding="utf-8")
+    user.write_text("[engine]\ndownload_workers = 8\n", encoding="utf-8")
     cfg = load_config(file_path=user, env={"PIXALL_ENGINE__DOWNLOAD_WORKERS": "16"})
     assert cfg["engine"]["download_workers"] == 16
 
 
 def test_cli_overrides_highest(tmp_path: Path):
     user = tmp_path / "user.toml"
-    user.write_text('[engine]\ndownload_workers = 8\n', encoding="utf-8")
+    user.write_text("[engine]\ndownload_workers = 8\n", encoding="utf-8")
     cfg = load_config(
         file_path=user,
         env={"PIXALL_ENGINE__DOWNLOAD_WORKERS": "16"},

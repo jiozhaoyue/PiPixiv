@@ -87,8 +87,9 @@ def novel_to_dto(novel: dict[str, Any]) -> PostDTO:
     )
 
 
-async def paginate(api: PixivAppAPI, first: dict[str, Any], key: str, *,
-                   max_pages: int = MAX_PAGES, refresh_hook=None) -> AsyncIterator[dict]:
+async def paginate(
+    api: PixivAppAPI, first: dict[str, Any], key: str, *, max_pages: int = MAX_PAGES, refresh_hook=None
+) -> AsyncIterator[dict]:
     """自动翻页：按 next_url 的 offset 继续拉，直到为空或达上限。"""
     payload = first
     seen_offsets: set[int] = set()
@@ -120,9 +121,13 @@ async def discover(api: PixivAppAPI, source: SourceSpec, *, refresh_hook=None) -
         async for it in paginate(api, first, "illusts", refresh_hook=refresh_hook):
             yield illust_to_dto(it)
     elif source.source_type == "tag_search":
-        first = await api.tag_search(pr["word"], search_target=pr.get("search_target"),
-                                     sort=pr.get("sort"), start_date=pr.get("start_date"),
-                                     end_date=pr.get("end_date"))
+        first = await api.tag_search(
+            pr["word"],
+            search_target=pr.get("search_target"),
+            sort=pr.get("sort"),
+            start_date=pr.get("start_date"),
+            end_date=pr.get("end_date"),
+        )
         async for it in paginate(api, first, "illusts", refresh_hook=refresh_hook):
             yield illust_to_dto(it)
     elif source.source_type == "ranking":
@@ -143,7 +148,9 @@ async def discover(api: PixivAppAPI, source: SourceSpec, *, refresh_hook=None) -
         raise ValueError(f"unknown pixiv source_type: {source.source_type}")
 
 
-async def discover_novels(api: PixivAppAPI, source: SourceSpec, *, refresh_hook=None) -> AsyncIterator[PostDTO]:
+async def discover_novels(
+    api: PixivAppAPI, source: SourceSpec, *, refresh_hook=None
+) -> AsyncIterator[PostDTO]:
     """小说来源（FR-S2）：画师小说/小说搜索/小说收藏/系列。"""
     pr = source.params
     if source.source_type == "specific_artist_novels":

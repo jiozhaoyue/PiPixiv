@@ -11,15 +11,25 @@ from pixall.accounts.refresh import TokenRefresher
 from pixall.accounts.vault import TokenVault
 from pixall.storage.engine import build_engine, init_db, make_session_factory
 
-HEALTH_CFG = {"start_score": 100.0, "penalty_per_429": 15.0, "penalty_per_quota": 0.01, "min_score_route": 40.0}
-POOL_CFG = {"accounts": {"vault_key_env": "PIXALL_TOKEN_KEY",
-                         "private_source_types": ["account_follows", "account_bookmarks"],
-                         "health": HEALTH_CFG}}
+HEALTH_CFG = {
+    "start_score": 100.0,
+    "penalty_per_429": 15.0,
+    "penalty_per_quota": 0.01,
+    "min_score_route": 40.0,
+}
+POOL_CFG = {
+    "accounts": {
+        "vault_key_env": "PIXALL_TOKEN_KEY",
+        "private_source_types": ["account_follows", "account_bookmarks"],
+        "health": HEALTH_CFG,
+    }
+}
 
 
 def _factory():
-    engine = build_engine({"storage": {"backend": "sqlite", "sqlite_path": ":memory:",
-                                       "postgres_dsn": "", "mysql_dsn": ""}})
+    engine = build_engine(
+        {"storage": {"backend": "sqlite", "sqlite_path": ":memory:", "postgres_dsn": "", "mysql_dsn": ""}}
+    )
     init_db(engine)
     return make_session_factory(engine)
 
@@ -69,7 +79,7 @@ def test_pool_route_prefers_healthier_and_skips_low_score():
         strong = pool.register("strong", "t2")
         for _ in range(4):
             pool.record_request_429(weak.id)  # 100 - 4*15 = 40 → 边缘
-        pool.record_request_429(weak.id)      # 25 < 40 → 不可路由
+        pool.record_request_429(weak.id)  # 25 < 40 → 不可路由
         assert pool.route_for_source("ranking").id == strong.id
         weak_row = s.execute(select(_account_ref()).where(_account_ref().alias == "weak")).scalar_one()
         assert weak_row.consecutive_429 == 5
@@ -77,6 +87,7 @@ def test_pool_route_prefers_healthier_and_skips_low_score():
 
 def _account_ref():
     from pixall.storage.orm import Account
+
     return Account
 
 
@@ -109,17 +120,16 @@ def test_serial_refresh_same_generation_only_once():
             acc = pool.register("me", "tok")
             refresher = TokenRefresher(pool)
             stale_gen = pool.get(acc.id).token_generation
-            await asyncio.gather(*(
-                refresher.notify_auth_error(pool.get(acc.id), stale_gen, fake_refresh)
-                for _ in range(5)
-            ))
+            await asyncio.gather(
+                *(refresher.notify_auth_error(pool.get(acc.id), stale_gen, fake_refresh) for _ in range(5))
+            )
             row = pool.get(acc.id)
             return refresh_calls["n"], row.token_generation, pool.get_refresh_token(acc.id)
 
     n, gen, tok = asyncio.run(scenario())
-    assert n == 1              # 只刷一次
-    assert gen == 1            # generation 推进
-    assert tok == "tok-R"      # 新 refresh_token 已原子写回
+    assert n == 1  # 只刷一次
+    assert gen == 1  # generation 推进
+    assert tok == "tok-R"  # 新 refresh_token 已原子写回
 
 
 def test_serial_refresh_next_generation_skips():

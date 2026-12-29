@@ -28,8 +28,9 @@ def detect_update(old: Post, dto: PostDTO, old_files: list[File]) -> str:
     return "none"
 
 
-def apply_update(session: Session, old: Post, dto: PostDTO, archive_root: str,
-                 *, creator_name: str = "") -> str:
+def apply_update(
+    session: Session, old: Post, dto: PostDTO, archive_root: str, *, creator_name: str = ""
+) -> str:
     """按判定结果应用更新；返回动作名（none/text/physical）。"""
     from pixall.download.ingestion import upsert_post
     from pixall.download.sidecar import creator_dir as _dir

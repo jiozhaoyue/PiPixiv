@@ -53,9 +53,7 @@ def ensure_files(session: Session, post_row: Post, dto: PostDTO) -> list[File]:
     if not urls and dto.page_count > 0:
         # 深海探索仅存缩略图候选，按页数生成占位行
         urls = tuple("" for _ in range(dto.page_count))
-    existing = {
-        f.page: f for f in session.execute(select(File).where(File.post_id == post_row.id)).scalars()
-    }
+    existing = {f.page: f for f in session.execute(select(File).where(File.post_id == post_row.id)).scalars()}
     history = {
         (h.platform, h.post_id, h.page): h
         for h in session.execute(

@@ -34,7 +34,9 @@ def _frame_ext(frames_dir: str, index: int) -> str:
     return ".jpg"
 
 
-def build_ffmpeg_args(ffmpeg_bin: str, concat_path: str, out_path: str, fmt: str, frames_dir: str) -> list[str]:
+def build_ffmpeg_args(
+    ffmpeg_bin: str, concat_path: str, out_path: str, fmt: str, frames_dir: str
+) -> list[str]:
     """按输出格式构造 ffmpeg 参数（三种主流格式与 gallery-dl/PixivUtil2 对齐）。"""
     out_map = {
         "webm": ["-c:v", "libvpx-vp9", "-b:v", "2M", "-an"],
@@ -45,12 +47,18 @@ def build_ffmpeg_args(ffmpeg_bin: str, concat_path: str, out_path: str, fmt: str
     }
     if fmt not in out_map:
         raise ValueError(f"unknown ugoira format: {fmt}")
-    return [ffmpeg_bin, "-f", "concat", "-safe", "0", "-i", concat_path,
-            *out_map[fmt], "-y", out_path]
+    return [ffmpeg_bin, "-f", "concat", "-safe", "0", "-i", concat_path, *out_map[fmt], "-y", out_path]
 
 
-def convert(zip_path: str, delays_ms: list[int], out_path: str, *, fmt: str = "webm",
-            ffmpeg_bin: str = "ffmpeg", runner=None) -> bool:
+def convert(
+    zip_path: str,
+    delays_ms: list[int],
+    out_path: str,
+    *,
+    fmt: str = "webm",
+    ffmpeg_bin: str = "ffmpeg",
+    runner=None,
+) -> bool:
     """主入口：解压 → concat 清单 → 调 runner（默认 subprocess ffmpeg）→ 清理。
 
     runner: (args: list[str]) -> int（返回 0 视为成功）；可注入测试。

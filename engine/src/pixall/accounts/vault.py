@@ -148,7 +148,7 @@ class TokenVault:
         if not sealed:
             return ""
         if sealed.startswith(_KEYRING_PREFIX):
-            rest = sealed[len(_KEYRING_PREFIX):]
+            rest = sealed[len(_KEYRING_PREFIX) :]
             if ":" not in rest:
                 raise ValueError("malformed keyring token reference")
             service, ref = rest.split(":", 1)
@@ -161,9 +161,11 @@ class TokenVault:
             return val
         if sealed.startswith(_AEAD_PREFIX):
             if self._aead is None:
-                raise VaultKeyError(f"vault key required ({self._key_env} or {self._key_file_env}) to open token")
+                raise VaultKeyError(
+                    f"vault key required ({self._key_env} or {self._key_file_env}) to open token"
+                )
             try:
-                blob = base64.urlsafe_b64decode(sealed[len(_AEAD_PREFIX):].encode("ascii"))
+                blob = base64.urlsafe_b64decode(sealed[len(_AEAD_PREFIX) :].encode("ascii"))
                 if len(blob) <= _NONCE_SIZE:
                     raise ValueError("ciphertext too short")
                 nonce, ct = blob[:_NONCE_SIZE], blob[_NONCE_SIZE:]
@@ -178,7 +180,7 @@ class TokenVault:
         """删除 accounts 记录时同步清理 keyring 中的真实凭据。"""
         if not sealed.startswith(_KEYRING_PREFIX):
             return
-        rest = sealed[len(_KEYRING_PREFIX):]
+        rest = sealed[len(_KEYRING_PREFIX) :]
         if ":" not in rest:
             return
         service, ref = rest.split(":", 1)

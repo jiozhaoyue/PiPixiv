@@ -13,9 +13,14 @@ from pixall.core.ports import PostDTO, SourceSpec
 class PixivAdapter:
     """组合式适配器。图类来源走 app-api（Bearer），FANBOX 走 web-api（cookie）。"""
 
-    def __init__(self, cfg: dict, refresh_token_value: str | None = None,
-                 fanbox_session_id: str | None = None, *,
-                 client: httpx.AsyncClient | None = None) -> None:
+    def __init__(
+        self,
+        cfg: dict,
+        refresh_token_value: str | None = None,
+        fanbox_session_id: str | None = None,
+        *,
+        client: httpx.AsyncClient | None = None,
+    ) -> None:
         self.cfg = cfg
         self._client = client
         self._api: PixivAppAPI | None = None
@@ -64,11 +69,15 @@ class PixivAdapter:
 
     async def list_creator_posts(self, creator_id: str) -> list[PostDTO]:
         from pixall.core.ports import SourceSpec as _S
-        return await self.discover(_S(platform="pixiv", source_type="specific_artist", params={"user_id": creator_id}))
+
+        return await self.discover(
+            _S(platform="pixiv", source_type="specific_artist", params={"user_id": creator_id})
+        )
 
     async def get_post(self, post_id: str) -> PostDTO:
         detail = await self.app_api.illust_detail(post_id)
         from pixall.adapters.pixiv.sources import illust_to_dto
+
         return illust_to_dto(detail["illust"])
 
     async def get_novel_text(self, novel_id: str, *, refresh_hook=None) -> dict:

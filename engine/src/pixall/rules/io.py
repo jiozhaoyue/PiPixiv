@@ -51,16 +51,25 @@ def import_upsert(session, rules: list[RuleSpec]) -> tuple[int, int]:
     for spec in rules:
         exists = session.execute(
             select(Rule).where(
-                Rule.mode == spec.mode, Rule.rule_type == spec.rule_type,
-                Rule.rule_value == spec.rule_value, Rule.scope == spec.scope,
+                Rule.mode == spec.mode,
+                Rule.rule_type == spec.rule_type,
+                Rule.rule_value == spec.rule_value,
+                Rule.scope == spec.scope,
                 Rule.scope_ref == spec.scope_ref,
             )
         ).scalar_one_or_none()
         if exists:
             skipped += 1
             continue
-        session.add(Rule(mode=spec.mode, rule_type=spec.rule_type, rule_value=spec.rule_value,
-                         scope=spec.scope, scope_ref=spec.scope_ref))
+        session.add(
+            Rule(
+                mode=spec.mode,
+                rule_type=spec.rule_type,
+                rule_value=spec.rule_value,
+                scope=spec.scope,
+                scope_ref=spec.scope_ref,
+            )
+        )
         added += 1
     session.commit()
     return added, skipped
@@ -70,6 +79,11 @@ def all_rules_from_db(session) -> list[RuleSpec]:
     from sqlalchemy import select
 
     from pixall.storage.orm import Rule
+
     rows = session.execute(select(Rule)).scalars().all()
-    return [RuleSpec(mode=r.mode, rule_type=r.rule_type, rule_value=r.rule_value,
-                     scope=r.scope, scope_ref=r.scope_ref) for r in rows]
+    return [
+        RuleSpec(
+            mode=r.mode, rule_type=r.rule_type, rule_value=r.rule_value, scope=r.scope, scope_ref=r.scope_ref
+        )
+        for r in rows
+    ]

@@ -48,7 +48,9 @@ def parse_webview_novel_html(html: str) -> dict[str, Any]:
 
 
 class PixivAppAPI:
-    def __init__(self, cfg: dict, refresh_token_value: str, *, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(
+        self, cfg: dict, refresh_token_value: str, *, client: httpx.AsyncClient | None = None
+    ) -> None:
         self.cfg = cfg
         self.p = cfg["adapters"]["pixiv"]
         self._client = client
@@ -98,8 +100,14 @@ class PixivAppAPI:
         off = qs.get("offset", [None])[0]
         return int(off) if off is not None else None
 
-    async def get(self, path: str, params: dict[str, Any] | None = None, *,
-                  refresh_hook: RefreshHook | None = None, _retried: bool = False) -> dict:
+    async def get(
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        *,
+        refresh_hook: RefreshHook | None = None,
+        _retried: bool = False,
+    ) -> dict:
         """GET app-api 端点；401 时触发刷新回调并重试一次（v1 自动重刷纪律）。"""
         client = await self._ensure_client()
         url = f"{self.p['app_api_base']}{path}"
@@ -116,8 +124,14 @@ class PixivAppAPI:
             raise APIError(f"{path} -> HTTP {resp.status_code}")
         return resp.json()
 
-    async def post(self, path: str, body: dict[str, Any] | None = None, *,
-                   refresh_hook: RefreshHook | None = None, _retried: bool = False) -> dict:
+    async def post(
+        self,
+        path: str,
+        body: dict[str, Any] | None = None,
+        *,
+        refresh_hook: RefreshHook | None = None,
+        _retried: bool = False,
+    ) -> dict:
         """POST app-api（写操作：收藏/关注）；401 时刷新重试一次，与 GET 同纪律。"""
         client = await self._ensure_client()
         url = f"{self.p['app_api_base']}{path}"
@@ -158,13 +172,23 @@ class PixivAppAPI:
         return await self.get("/v1/user/illusts", {"user_id": user_id, "offset": offset})
 
     async def user_bookmarks(self, user_id: int | str, restrict: str = "public", offset: int = 0) -> dict:
-        return await self.get("/v1/user/bookmarks/illust", {"user_id": user_id, "restrict": restrict, "offset": offset})
+        return await self.get(
+            "/v1/user/bookmarks/illust", {"user_id": user_id, "restrict": restrict, "offset": offset}
+        )
 
     async def following_new(self, offset: int = 0) -> dict:
         return await self.get("/v2/illust/follow", {"offset": offset})
 
-    async def tag_search(self, word: str, *, search_target: str | None = None, sort: str | None = None,
-                         start_date: str | None = None, end_date: str | None = None, offset: int = 0) -> dict:
+    async def tag_search(
+        self,
+        word: str,
+        *,
+        search_target: str | None = None,
+        sort: str | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        offset: int = 0,
+    ) -> dict:
         p = self.p
         params: dict[str, Any] = {
             "word": word,

@@ -256,9 +256,7 @@ def _resolve_api_token(cfg: dict) -> tuple[bool, str]:
     token_env = srv.get("api_token_env", "PIXALL_API_TOKEN")
     token = str(srv.get("api_token") or os.environ.get(token_env, "")).strip()
     if auth_required and not token:
-        raise ValueError(
-            f"API bearer token required for host={host!r} role={role!r}: set {token_env}"
-        )
+        raise ValueError(f"API bearer token required for host={host!r} role={role!r}: set {token_env}")
     return auth_required, token
 
 
@@ -386,7 +384,9 @@ def _build_app(
                 view = pool.register(body.alias, body.refresh_token, platform=body.platform)
             except ValueError as e:
                 raise HTTPException(409, str(e)) from e
-        app.state.bus.emit(Event(kind="account.added", payload={"alias": body.alias, "platform": body.platform}))
+        app.state.bus.emit(
+            Event(kind="account.added", payload={"alias": body.alias, "platform": body.platform})
+        )
         return AccountOut(
             id=view.id,
             platform=view.platform,
@@ -443,7 +443,10 @@ def _build_app(
             job_id = job.id
             rules = rules_io.all_rules_from_db(session)
             app.state.bus.emit(
-                Event(kind="job.created", payload={"id": job_id, "platform": spec.platform, "source_type": spec.source_type})
+                Event(
+                    kind="job.created",
+                    payload={"id": job_id, "platform": spec.platform, "source_type": spec.source_type},
+                )
             )
 
             if app.state.discover_fn:
@@ -459,7 +462,10 @@ def _build_app(
                 job.finished_at = job.started_at = utcnow()
                 session.commit()
                 app.state.bus.emit(
-                    Event(kind="job.done", payload={"id": job_id, "found": len(dtos), "queued": queued, "vetoed": vetoed})
+                    Event(
+                        kind="job.done",
+                        payload={"id": job_id, "found": len(dtos), "queued": queued, "vetoed": vetoed},
+                    )
                 )
                 return JobCreateOut(id=job_id, status="done", found=len(dtos), queued=queued, vetoed=vetoed)
 
@@ -664,9 +670,7 @@ def _build_app(
             if cloud_status:
                 filters.append(Post.cloud_status == cloud_status)
             if file_status:
-                filters.append(
-                    exists(select(1).where(File.post_id == Post.id, File.status == file_status))
-                )
+                filters.append(exists(select(1).where(File.post_id == Post.id, File.status == file_status)))
             count_stmt = select(func.count(Post.id))
             stmt = select(Post)
             if filters:

@@ -17,31 +17,51 @@ CFG = {
     "engine": {"scheduling_strategy": "round_robin", "download_workers": 2, "max_retries": 2},
     "breaker": {"max_consecutive_errors": 5},
     "naming": {"template": "%image_id%_p%page%", "dir_template": "{creator_dir}"},
-    "net": {"timeout_seconds": 5, "proxy_url": "", "user_agent": "PixAll/test",
-            "pximg": {"host": "i.pximg.net", "referer": "https://www.pixiv.net/"}},
+    "net": {
+        "timeout_seconds": 5,
+        "proxy_url": "",
+        "user_agent": "PixAll/test",
+        "pximg": {"host": "i.pximg.net", "referer": "https://www.pixiv.net/"},
+    },
 }
 
 
 def _session():
-    engine = build_engine({"storage": {"backend": "sqlite", "sqlite_path": ":memory:",
-                                       "postgres_dsn": "", "mysql_dsn": ""}})
+    engine = build_engine(
+        {"storage": {"backend": "sqlite", "sqlite_path": ":memory:", "postgres_dsn": "", "mysql_dsn": ""}}
+    )
     init_db(engine)
     return make_session_factory(engine)()
 
 
 def _mk_dto(pid="1001", pages=2):
     from pixall.core.ports import PostDTO
-    return PostDTO(platform="pixiv", post_id=pid, creator_id="42", title="Title", post_type="illust",
-                   page_count=pages, tags=("t",),
-                   file_urls=tuple(f"https://i.pximg.net/{pid}-p{i}.jpg" for i in range(pages)),
-                   thumb_url="https://i.pximg.net/t.jpg")
+
+    return PostDTO(
+        platform="pixiv",
+        post_id=pid,
+        creator_id="42",
+        title="Title",
+        post_type="illust",
+        page_count=pages,
+        tags=("t",),
+        file_urls=tuple(f"https://i.pximg.net/{pid}-p{i}.jpg" for i in range(pages)),
+        thumb_url="https://i.pximg.net/t.jpg",
+    )
 
 
 def _worker(s, transport, archive_dir, breaker=None, queue=None):
     client = httpx.AsyncClient(transport=transport)
     lim = AsyncRateLimiter(0, clock=lambda: 0.0)
-    return DownloadWorker(s, CFG, client, lim, breaker=breaker or CircuitBreaker(max_consecutive_errors=5),
-                          archive_dir=archive_dir, postproc_queue=queue)
+    return DownloadWorker(
+        s,
+        CFG,
+        client,
+        lim,
+        breaker=breaker or CircuitBreaker(max_consecutive_errors=5),
+        archive_dir=archive_dir,
+        postproc_queue=queue,
+    )
 
 
 def test_worker_downloads_pages_and_writes_sidecar(tmp_path):
@@ -75,6 +95,7 @@ def test_worker_downloads_pages_and_writes_sidecar(tmp_path):
 def test_worker_history_idempotent(tmp_path):
     def handler(request):
         return httpx.Response(200, content=b"D" * 4, headers={"Content-Length": "4"})
+
     s = _session()
     ingest(s, _mk_dto())
     w = _worker(s, httpx.MockTransport(handler), str(tmp_path))
@@ -103,9 +124,13 @@ def test_worker_resume_partial(tmp_path):
     s1 = asyncio.run(w.run_once())
     assert s1.ok == 1 and s1.failed == 1
     from pixall.download.worker import retry_failed
+
     assert retry_failed(s) == 1
-    w2 = _worker(s, httpx.MockTransport(lambda r: httpx.Response(200, content=b"D" * 4,
-                                                                headers={"Content-Length": "4"})), str(tmp_path))
+    w2 = _worker(
+        s,
+        httpx.MockTransport(lambda r: httpx.Response(200, content=b"D" * 4, headers={"Content-Length": "4"})),
+        str(tmp_path),
+    )
     s2 = asyncio.run(w2.run_once())
     assert s2.ok == 1 and s2.failed == 0  # 只补 p1
     assert len(w2.queue) == 1
@@ -138,8 +163,9 @@ def test_worker_404_marks_cloud_deleted_not_dead(tmp_path):
 
     s = _session()
     ingest(s, _mk_dto("gone1", 1))
-    w = _worker(s, httpx.MockTransport(handler), str(tmp_path),
-                breaker=CircuitBreaker(max_consecutive_errors=1))
+    w = _worker(
+        s, httpx.MockTransport(handler), str(tmp_path), breaker=CircuitBreaker(max_consecutive_errors=1)
+    )
     stats = asyncio.run(w.run_once())
     f = s.execute(select(File)).scalar_one()
     p = s.execute(select(Post)).scalar_one()
@@ -157,8 +183,9 @@ def test_worker_breaker_stops_batch(tmp_path):
 
     s = _session()
     ingest(s, _mk_dto("burst", 5))
-    w = _worker(s, httpx.MockTransport(handler), str(tmp_path),
-                breaker=CircuitBreaker(max_consecutive_errors=3))
+    w = _worker(
+        s, httpx.MockTransport(handler), str(tmp_path), breaker=CircuitBreaker(max_consecutive_errors=3)
+    )
     with pytest.raises(CircuitBreakerTripped):
         asyncio.run(w.run_once())
     dead = s.execute(select(File).where(File.status == "dead")).scalars().all()
@@ -168,11 +195,24 @@ def test_worker_breaker_stops_batch(tmp_path):
 def test_round_robin_interleaves_creators(tmp_path):
     def handler(r):
         return httpx.Response(200, content=b"D" * 4, headers={"Content-Length": "4"})
+
     s = _session()
     ingest(s, _mk_dto("aa1", 2))  # creator 42
     from pixall.core.ports import PostDTO
-    ingest(s, PostDTO(platform="pixiv", post_id="bb1", creator_id="99", title="T", post_type="illust",
-                      page_count=2, tags=(), file_urls=("https://i.pximg.net/bb1-p0.jpg", "https://i.pximg.net/bb1-p1.jpg")))
+
+    ingest(
+        s,
+        PostDTO(
+            platform="pixiv",
+            post_id="bb1",
+            creator_id="99",
+            title="T",
+            post_type="illust",
+            page_count=2,
+            tags=(),
+            file_urls=("https://i.pximg.net/bb1-p0.jpg", "https://i.pximg.net/bb1-p1.jpg"),
+        ),
+    )
     w = _worker(s, httpx.MockTransport(handler), str(tmp_path))
     batch = w.claim_pending()
     order = [post.creator_id for _f, post in batch]

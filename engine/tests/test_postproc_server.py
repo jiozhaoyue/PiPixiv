@@ -12,6 +12,7 @@ from pixall.storage.engine import build_engine, init_db, make_session_factory
 
 # ---------- ugoira ----------
 
+
 def test_ugoira_convert_with_fake_runner(tmp_path):
     zip_path = tmp_path / "u.zip"
     with zipfile.ZipFile(zip_path, "w") as z:
@@ -46,11 +47,14 @@ def test_ugoira_delays_and_concat(tmp_path):
 
 def test_ugoira_args_formats(tmp_path):
     for fmt, codec in [("webm", "libvpx-vp9"), ("mp4", "libx264")]:
-        args = build_ffmpeg_args("ffmpeg", str(tmp_path / "c.txt"), str(tmp_path / f"o.{fmt}"), fmt, str(tmp_path))
+        args = build_ffmpeg_args(
+            "ffmpeg", str(tmp_path / "c.txt"), str(tmp_path / f"o.{fmt}"), fmt, str(tmp_path)
+        )
         assert codec in args
 
 
 # ---------- EPUB / TXT ----------
+
 
 def test_epub_valid_zip_and_structure(tmp_path):
     from ebooklib import epub
@@ -94,28 +98,45 @@ def test_epub_valid_zip_and_structure(tmp_path):
 
 def test_novel_txt(tmp_path):
     out = tmp_path / "sub" / "novel.txt"
-    write_novel_txt(str(out), title="T", creator="C",
-                    chapters=[{"title": "ch1", "text": " line1 \n line2 "}])
+    write_novel_txt(str(out), title="T", creator="C", chapters=[{"title": "ch1", "text": " line1 \n line2 "}])
     text = out.read_text(encoding="utf-8")
     assert "◆ ch1" in text and "line1" in text and "作者: C" in text
 
 
 # ---------- snapshot ----------
 
+
 def _db():
-    engine = build_engine({"storage": {"backend": "sqlite", "sqlite_path": ":memory:",
-                                       "postgres_dsn": "", "mysql_dsn": ""}})
+    engine = build_engine(
+        {"storage": {"backend": "sqlite", "sqlite_path": ":memory:", "postgres_dsn": "", "mysql_dsn": ""}}
+    )
     init_db(engine)
     return make_session_factory(engine)  # factory；调用方 `with _db()() as s`
 
 
 def test_snapshot_text_only(tmp_path):
     with _db()() as s:
-        dto = PostDTO(platform="pixiv", post_id="1", creator_id="42", title="T1", post_type="illust",
-                      page_count=1, tags=("a",), file_urls=("https://x/1.jpg",))
+        dto = PostDTO(
+            platform="pixiv",
+            post_id="1",
+            creator_id="42",
+            title="T1",
+            post_type="illust",
+            page_count=1,
+            tags=("a",),
+            file_urls=("https://x/1.jpg",),
+        )
         post, files = ingest(s, dto)
-        new = PostDTO(platform="pixiv", post_id="1", creator_id="42", title="T2", post_type="illust",
-                      page_count=1, tags=("a", "b"), file_urls=("https://x/1.jpg",))
+        new = PostDTO(
+            platform="pixiv",
+            post_id="1",
+            creator_id="42",
+            title="T2",
+            post_type="illust",
+            page_count=1,
+            tags=("a", "b"),
+            file_urls=("https://x/1.jpg",),
+        )
         assert detect_update(post, new, files) == "text"
         assert apply_update(s, post, new, str(tmp_path)) == "text"
         assert post.title == "T2"
@@ -123,26 +144,47 @@ def test_snapshot_text_only(tmp_path):
 
 def test_snapshot_physical_renames_dir(tmp_path):
     with _db()() as s:
-        dto = PostDTO(platform="pixiv", post_id="1", creator_id="42", title="T", post_type="illust",
-                      page_count=1, tags=(), file_urls=("https://x/1.jpg",),
-                      meta={"creator_name": "Alice"})
+        dto = PostDTO(
+            platform="pixiv",
+            post_id="1",
+            creator_id="42",
+            title="T",
+            post_type="illust",
+            page_count=1,
+            tags=(),
+            file_urls=("https://x/1.jpg",),
+            meta={"creator_name": "Alice"},
+        )
         post, files = ingest(s, dto)
         from pixall.download.sidecar import creator_dir
+
         d = creator_dir(str(tmp_path), "42", "Alice")
         import os
+
         os.makedirs(d, exist_ok=True)
         open(f"{d}/x.jpg", "w").close()
         from sqlalchemy import select
 
         from pixall.core.ports import PostDTO as P
         from pixall.storage.orm import File
-        new = P(platform="pixiv", post_id="1", creator_id="42", title="T", post_type="illust",
-                page_count=2, tags=(), file_urls=("https://x/1_v2.jpg", "https://x/2.jpg"),
-                meta={"creator_name": "Alice"})
+
+        new = P(
+            platform="pixiv",
+            post_id="1",
+            creator_id="42",
+            title="T",
+            post_type="illust",
+            page_count=2,
+            tags=(),
+            file_urls=("https://x/1_v2.jpg", "https://x/2.jpg"),
+            meta={"creator_name": "Alice"},
+        )
         assert detect_update(post, new, files) == "physical"
         assert apply_update(s, post, new, str(tmp_path)) == "physical"
         backups = [n for n in os.listdir(tmp_path) if "__backup_" in n]
-        assert backups and any("Alice (42)__backup_1_" in n for n in backups)  # 按 old.creator_name 定位旧目录备份
+        assert backups and any(
+            "Alice (42)__backup_1_" in n for n in backups
+        )  # 按 old.creator_name 定位旧目录备份
         synced = list(s.execute(select(File).where(File.post_id == post.id).order_by(File.page)).scalars())
         assert [(f.page, f.url, f.status) for f in synced] == [
             (0, "https://x/1_v2.jpg", "pending"),
@@ -152,6 +194,7 @@ def test_snapshot_physical_renames_dir(tmp_path):
 
 # ---------- server ----------
 
+
 def test_server_rest_and_rules_flow(tmp_path):
     from fastapi.testclient import TestClient
 
@@ -159,23 +202,51 @@ def test_server_rest_and_rules_flow(tmp_path):
     from pixall.server.app import create_app
 
     cfg = {
-        "storage": {"backend": "sqlite", "sqlite_path": str(tmp_path / "srv.db"),
-                    "postgres_dsn": "", "mysql_dsn": ""},
-        "net": {"timeout_seconds": 30, "proxy_url": "",
-                "pximg": {"referer": "https://www.pixiv.net/", "host": "i.pximg.net"}},
-        "accounts": {"vault_key_env": "PIXALL_TOKEN_KEY",
-                     "private_source_types": ["account_follows"],
-                     "health": {"start_score": 100.0, "penalty_per_429": 15.0,
-                                "penalty_per_quota": 0.01, "min_score_route": 40.0}},
-        "server": {"host": "127.0.0.1", "port": 4001, "role": "standalone",
-                   "cors_origins": ["http://127.0.0.1:4001"], "api_token_env": "PIXALL_API_TOKEN"},
+        "storage": {
+            "backend": "sqlite",
+            "sqlite_path": str(tmp_path / "srv.db"),
+            "postgres_dsn": "",
+            "mysql_dsn": "",
+        },
+        "net": {
+            "timeout_seconds": 30,
+            "proxy_url": "",
+            "pximg": {"referer": "https://www.pixiv.net/", "host": "i.pximg.net"},
+        },
+        "accounts": {
+            "vault_key_env": "PIXALL_TOKEN_KEY",
+            "private_source_types": ["account_follows"],
+            "health": {
+                "start_score": 100.0,
+                "penalty_per_429": 15.0,
+                "penalty_per_quota": 0.01,
+                "min_score_route": 40.0,
+            },
+        },
+        "server": {
+            "host": "127.0.0.1",
+            "port": 4001,
+            "role": "standalone",
+            "cors_origins": ["http://127.0.0.1:4001"],
+            "api_token_env": "PIXALL_API_TOKEN",
+        },
     }
 
     async def fake_discover(spec):
         from pixall.core.ports import PostDTO
-        return [PostDTO(platform="pixiv", post_id="9", creator_id="7", title="Srv",
-                        post_type="illust", page_count=1, tags=("t",),
-                        file_urls=("https://x/9.jpg",))]
+
+        return [
+            PostDTO(
+                platform="pixiv",
+                post_id="9",
+                creator_id="7",
+                title="Srv",
+                post_type="illust",
+                page_count=1,
+                tags=("t",),
+                file_urls=("https://x/9.jpg",),
+            )
+        ]
 
     app = create_app(cfg, vault=TokenVault("test-master-key"), discover_fn=fake_discover)
     client = TestClient(app)
@@ -190,8 +261,10 @@ def test_server_rest_and_rules_flow(tmp_path):
     assert err["code"] == "conflict"
 
     # 任务（发现注入 → 入库）
-    r = client.post("/api/v1/jobs", json={"source_platform": "pixiv", "source_type": "tag_search",
-                                          "source_params": {"word": "x"}})
+    r = client.post(
+        "/api/v1/jobs",
+        json={"source_platform": "pixiv", "source_type": "tag_search", "source_params": {"word": "x"}},
+    )
     assert r.status_code == 200 and r.json()["found"] == 1
     job_id = r.json()["id"]
     assert client.get("/api/v1/jobs").json()[0]["status"] == "done"

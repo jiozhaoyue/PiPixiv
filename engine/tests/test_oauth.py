@@ -34,6 +34,7 @@ def test_pkce_pair_shape():
     assert v1 != v2 and c1 != c2
     import base64
     import hashlib
+
     assert base64.urlsafe_b64encode(hashlib.sha256(v1.encode()).digest()).decode().rstrip("=") == c1
 
 

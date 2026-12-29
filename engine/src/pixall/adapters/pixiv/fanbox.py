@@ -27,10 +27,12 @@ def _raise_for_status(path: str, status_code: int) -> None:
 
 
 class FanboxAPI:
-    def __init__(self, cfg: dict, session_id: str | None = None, *, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(
+        self, cfg: dict, session_id: str | None = None, *, client: httpx.AsyncClient | None = None
+    ) -> None:
         f = cfg["adapters"]["fanbox"]
         self.base = f["api_base"]
-        self.origin = f["origin"]            # web API 必须 Origin/Referer 同源
+        self.origin = f["origin"]  # web API 必须 Origin/Referer 同源
         self.session_id = session_id or os.environ.get(f["session_cookie_env"], "")
         self._client = client
         self._own = client is None
@@ -75,7 +77,9 @@ class FanboxAPI:
         body = await self._post("/creator.list", {"userId": user_id})
         return body.get("creatorId", "")
 
-    async def list_following(self, *, limit: int = 10, max_published_datetime: str | None = None) -> list[dict]:
+    async def list_following(
+        self, *, limit: int = 10, max_published_datetime: str | None = None
+    ) -> list[dict]:
         data = {"limit": str(limit)}
         if max_published_datetime:
             data["maxPublishedDateTime"] = max_published_datetime
@@ -123,8 +127,11 @@ def post_to_dto(post: dict[str, Any]) -> PostDTO:
     pid = str(post.get("id", ""))
     ptype_raw = post.get("type", "other")
     ptype = {
-        "image": "illust", "imageArticle": "manga", "file": "file",
-        "video": "video", "text": "novel",
+        "image": "illust",
+        "imageArticle": "manga",
+        "file": "file",
+        "video": "video",
+        "text": "novel",
     }.get(ptype_raw, "other")
     body = post.get("body") or {}
     locked = bool(post.get("isRestrained")) and not body
@@ -138,11 +145,14 @@ def post_to_dto(post: dict[str, Any]) -> PostDTO:
         tags=(),
         thumb_url=post.get("coverImageUrl"),
         file_urls=() if locked else _collect_urls(body),
-        meta={"paid_locked": locked, "fee_required": post.get("feeRequired", 0),
-              "published_datetime": post.get("publishedDatetime"),
-              "booth_items": [i.get("link", "") for i in (body.get("goods") or [])],
-              "cover_url": post.get("coverImageUrl"),
-              "novel_text": body.get("text", "") if ptype_raw == "text" else ""},
+        meta={
+            "paid_locked": locked,
+            "fee_required": post.get("feeRequired", 0),
+            "published_datetime": post.get("publishedDatetime"),
+            "booth_items": [i.get("link", "") for i in (body.get("goods") or [])],
+            "cover_url": post.get("coverImageUrl"),
+            "novel_text": body.get("text", "") if ptype_raw == "text" else "",
+        },
     )
 
 

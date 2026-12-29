@@ -115,7 +115,11 @@ class JobRunner:
                 params=dict(job.source_params or {}),
             )
             bound_account_id = job.account_id
-            self.bus.emit(Event("job.started", {"id": job_id, "platform": spec.platform, "source_type": spec.source_type}))
+            self.bus.emit(
+                Event(
+                    "job.started", {"id": job_id, "platform": spec.platform, "source_type": spec.source_type}
+                )
+            )
 
             vault = vault_from_config(self.cfg)
             pool = AccountPool(session, vault, self.cfg)
@@ -149,6 +153,7 @@ class JobRunner:
                         fanbox_session_id=fanbox_session_val,
                         client=client,
                     )
+
                     async def _refresh_hook(new_refresh: str) -> None:
                         if not routed_account_id:
                             return
@@ -169,7 +174,9 @@ class JobRunner:
                             dto,
                             rules=rules,
                             context_account_id=routed_account_id,
-                            context_target=str(spec.params.get("user_id") or spec.params.get("creator_id") or ""),
+                            context_target=str(
+                                spec.params.get("user_id") or spec.params.get("creator_id") or ""
+                            ),
                         )
                         if post is None:
                             vetoed += 1
@@ -193,8 +200,10 @@ class JobRunner:
 
                     raw_novel_fetcher = getattr(adapter, "get_novel_text", None)
                     if raw_novel_fetcher is not None and routed_account_id:
+
                         async def _novel_fetcher(nid: str, _fn=raw_novel_fetcher) -> dict[str, Any]:
                             return await _fn(nid, refresh_hook=_refresh_hook)
+
                         novel_fetcher = _novel_fetcher
                     else:
                         novel_fetcher = raw_novel_fetcher

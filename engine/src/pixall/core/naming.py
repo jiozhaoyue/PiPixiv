@@ -28,6 +28,7 @@ def render(template: str, fields: dict[str, object], *, strict: bool = True) -> 
     - 占位符值逐个净化（含 "/" 剔除，防止标题注入目录层级）；
       模板骨架中的 "/" 视为目录分隔符，保留。
     """
+
     def _sub(match: re.Match[str]) -> str:
         key = match.group(1)
         if key in fields and fields[key] is not None:

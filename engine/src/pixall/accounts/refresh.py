@@ -52,9 +52,15 @@ class TokenRefresher:
             new_refresh = result.get("refresh_token", old_refresh_token)
             self._pool.write_back_token(account.id, new_refresh)
             self._refreshed_generation[account.id] = current.token_generation + 1
-            logger.info("token refreshed for account %s (gen %d -> %d)",
-                        account.id, current.token_generation, current.token_generation + 1)
+            logger.info(
+                "token refreshed for account %s (gen %d -> %d)",
+                account.id,
+                current.token_generation,
+                current.token_generation + 1,
+            )
 
-    async def notify_auth_error(self, account: Account, stale_generation: int, refresh_callable: RefreshCallable) -> None:
+    async def notify_auth_error(
+        self, account: Account, stale_generation: int, refresh_callable: RefreshCallable
+    ) -> None:
         """worker 捕获 401/400 时的入口；语义同 ensure_fresh，名字用于调用侧可读性。"""
         await self.ensure_fresh(account, stale_generation, refresh_callable)

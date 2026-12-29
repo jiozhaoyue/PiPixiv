@@ -4,6 +4,7 @@
   mode|rule_type|value|scope|scope_ref
   简写： tag名（默认 black|tag|global）
 """
+
 from __future__ import annotations
 
 from pixall.rules.scope import RuleSpec
@@ -29,5 +30,7 @@ def import_rules(text: str) -> list[RuleSpec]:
         mode, rule_type, value = parts[0], parts[1], parts[2]
         scope = parts[3] if len(parts) > 3 and parts[3] else "global"
         scope_ref = parts[4] if len(parts) > 4 and parts[4] else None
-        out.append(RuleSpec(mode=mode, rule_type=rule_type, rule_value=value, scope=scope, scope_ref=scope_ref))
+        out.append(
+            RuleSpec(mode=mode, rule_type=rule_type, rule_value=value, scope=scope, scope_ref=scope_ref)
+        )
     return out

@@ -7,8 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from pixall.storage.engine import build_engine, init_db, make_session_factory
 from pixall.storage.orm import Account, DownloadHistory, File, Job, Post, Rule
 
-CFG_SQLITE = {"storage": {"backend": "sqlite", "sqlite_path": ":memory:",
-                          "postgres_dsn": "", "mysql_dsn": ""}}
+CFG_SQLITE = {
+    "storage": {"backend": "sqlite", "sqlite_path": ":memory:", "postgres_dsn": "", "mysql_dsn": ""}
+}
 
 
 def test_engine_sqlite_and_init():
@@ -23,10 +24,13 @@ def test_engine_sqlite_and_init():
         assert got.health_score == 100.0
 
 
-@pytest.mark.parametrize("backend,dsn", [
-    ("postgresql", "postgresql+psycopg://u:p@h/db"),
-    ("mysql", "mysql+pymysql://u:p@h/db"),
-])
+@pytest.mark.parametrize(
+    "backend,dsn",
+    [
+        ("postgresql", "postgresql+psycopg://u:p@h/db"),
+        ("mysql", "mysql+pymysql://u:p@h/db"),
+    ],
+)
 def test_engine_urls(backend, dsn):
     cfg = {"storage": {"backend": backend, "sqlite_path": "", "postgres_dsn": dsn, "mysql_dsn": dsn}}
     if backend == "postgresql":
@@ -39,7 +43,9 @@ def test_engine_urls(backend, dsn):
 
 def test_unknown_backend_raises():
     with pytest.raises(ValueError):
-        build_engine({"storage": {"backend": "oracle", "sqlite_path": "", "postgres_dsn": "", "mysql_dsn": ""}})
+        build_engine(
+            {"storage": {"backend": "oracle", "sqlite_path": "", "postgres_dsn": "", "mysql_dsn": ""}}
+        )
 
 
 def test_post_file_unique_constraints():
@@ -80,8 +86,14 @@ def test_job_and_rule_tables():
     init_db(engine)
     factory = make_session_factory(engine)
     with factory() as s:
-        s.add(Job(job_type="discover", source_platform="pixiv", source_type="tag_search",
-                  source_params={"tag": "R-18G"}))
+        s.add(
+            Job(
+                job_type="discover",
+                source_platform="pixiv",
+                source_type="tag_search",
+                source_params={"tag": "R-18G"},
+            )
+        )
         s.add(Rule(mode="black", rule_type="tag", rule_value="グロ"))
         s.commit()
         assert s.execute(select(Job)).scalar_one().source_params == {"tag": "R-18G"}

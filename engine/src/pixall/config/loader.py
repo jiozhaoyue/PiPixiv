@@ -48,7 +48,7 @@ def _env_layer(env: Mapping[str, str] | None = None) -> dict[str, Any]:
     for key, raw in env.items():
         if not key.upper().startswith(ENV_PREFIX):
             continue
-        parts = key[len(ENV_PREFIX):].lower().split("__")
+        parts = key[len(ENV_PREFIX) :].lower().split("__")
         if not parts or not all(parts):
             continue
         node = layer

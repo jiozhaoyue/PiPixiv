@@ -10,6 +10,7 @@ on:
     paths:
       - "engine/**"
       - ".github/workflows/engine-ci.yml"
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
@@ -39,6 +40,8 @@ jobs:
         run: uv sync --extra dev --extra security --extra epub --extra pg --extra mysql --python ${{ matrix.python }} --frozen
       - name: Lint (ruff)
         run: uv run --no-sync ruff check src tests scripts
+      - name: Format check (ruff)
+        run: uv run --no-sync ruff format --check src tests scripts
       - name: Check bilingual docs parity
         run: uv run --no-sync python scripts/check_docs_i18n.py
       - name: Check OpenAPI schema sync
