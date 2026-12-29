@@ -1,0 +1,28 @@
+title = "PiPixiv Gitleaks 配置"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "忽略本地构建产物与缓存目录"
+paths = [
+  '''(^|/)build/''',
+  '''(^|/)dist/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.gradle/''',
+]
+
+[[allowlists]]
+description = "Pixiv 开源客户端共用的公开 OAuth 客户端标识与签名盐常量（见 gallery-dl / pixez-flutter 一致实现）"
+paths = [
+  '''^common/data/src/commonMain/kotlin/com/mrl/pixiv/common/data/Constants\.kt$''',
+  '''^common/data/src/main/kotlin/com/mrl/pixiv/common/data/Constants\.kt$''',
+  '''^data/src/main/java/com/mrl/pixiv/data/Constants\.kt$''',
+  '''^engine/src/pixall/config/defaults\.toml$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''^lsACyCD94FhDUtGTXi3QzcFE2uU1hqtDaKeqrdwj$''',
+  '''^28c1fdd170a5204386cb1313c7077b34f83e4aaf4aa829ce78c231e05b0bae2c$''',
+]

@@ -33,11 +33,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ARGS="--report-out ecosystem-radar-report.md --max-issues ${{ inputs.max_issues || '5' }}"
+          ARGS=(--report-out ecosystem-radar-report.md --max-issues "${{ inputs.max_issues || '5' }}")
           if [ "${{ inputs.create_issues }}" = "true" ]; then
-            ARGS="$ARGS --create-issues"
+            ARGS+=(--create-issues)
           fi
-          python3 scripts/ecosystem_radar.py $ARGS
+          python3 scripts/ecosystem_radar.py "${ARGS[@]}"
           cat ecosystem-radar-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Radar Report

@@ -2,7 +2,7 @@
 
 - **状态**：IN_PROGRESS
 - **目标**：在推进业务功能开发之前，补全并验证所有非业务底座（CI/CD 流水线、发布可靠性、安全门禁、依赖与仓库治理、脚本健壮性、跨平台规范），确保全链路稳定可复现。
-- **基线提交**：`4620b6eb`（`master`，与 `origin/master` 同步）
+- **基线提交**：`4620b6eb` → 第一批加固已推送 `c07ed0a1`（`master`，与 `origin/master` 同步）
 
 ## 1. 远端快照与已核实事实
 
@@ -67,8 +67,12 @@
 - [x] 可配置化 `scripts/generate_altstore_source.py` 与 `update-ios-source.yml`（保持上游默认兼容，支持 Fork 独立开启）
 - [x] 复核后台结果：Issue `#13` 已关闭，`#1-#5, #12` 已移除 `agent-ready`；`4620b6eb` `CodeQL` (`52622606149`) 已 `success`；`gitleaks git` 全历史扫描仅 6 处公开 Pixiv OAuth 常量命中，零真实私钥泄漏；`:build-logic:test` 本地通过
 - [x] 本地实测验证：12 条工作流 YAML 解析通过；`pixall openapi` 与 `engine/openapi.json` 字节级一致；Docker `pixall:ci-smoke` 实测 `uid=10001`、OpenAPI 零漂移、未鉴权 `401` / Bearer `200`、缺失 `PIXALL_TOKEN_KEY` 时 Fail-Closed 拒启
-- [ ] 待完成：检查 DB 驱动 wheel 与 PR `#11` rebase 触发 `web-ci.yml`，提交并推送第一批加固改动，复核远端 CI 与 `workflow_dispatch` 演练
-- [ ] 待与用户一次性确认拟新增工作流与待拍板项（`gitleaks` / `workflows-lint` / `upstream-sync` / `nightly`、`ruff format`、`.gitattributes` 全局 LF、`web` 安全头与支撑页、`store` 轨命名）
+- [x] 已在 `engine-ci.yml` / `engine-release.yml` 补齐 `--extra pg --extra mysql`（`uv.lock` 含纯 Python 驱动与预编译 `psycopg-binary`）并对齐 `update-ios-source.yml` 标签正则
+- [x] 已提交并推送第一批加固 `c07ed0a1`（本地与远端 SHA 一致）；全部 4 条远端 CI 已 `success`：`Engine Release` (`52623774012`)、`KMP Fast Checks` (`52623733658`)、`Engine CI` (`52623733558`)、`CodeQL` (`52623730681`)
+- [x] 已按用户确认落盘第二批全部 7 项非业务基础设施：`.gitleaks.toml` + `gitleaks.yml`、`workflows-lint.yml`、`upstream-sync.yml`、`nightly.yml`（复用 `workflow_call`）、`.gitattributes` 全局 LF 与 Windows 脚本 CRLF、`engine/` 纯格式 `ruff format`（39 文件）与 `ruff format --check` 门禁、`web/next.config.ts` 安全响应头
+- [x] 本地 `.gitleaks.toml` 实测：1,914 个提交（46.41 MB）与工作区（15.38 MB）零泄漏通过；全部 16 条工作流 YAML 解析通过；`engine/` `ruff check` & `ruff format --check` 通过
+- [x] 按 `actionlint v1.7.12` 实测补齐 `.github/actionlint.yaml`（登记 `xcode-27`）并修复 `ecosystem-radar.yml`、`engine-release.yml`、`release.yml` 全部 6 处 `shellcheck` 提示
+- [ ] 待验收：复核 `actionlint` 零告警、提交并推送第二批改动、合并 PR `#11`（`cross-spawn 7.0.6 -> 7.1.2`）并验收远端 `Web CI` 与全部自动触发检查、触发 `release.yml`（`edition=pure`, `prerelease=true`）演练
 
 ## 4. 阻塞与待决策项
 

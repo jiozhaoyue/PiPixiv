@@ -1,0 +1,4 @@
+self-hosted-runner:
+  labels:
+    # actionlint v1.7.12 内置词表尚未收录 GitHub 托管的 xcode-27 标签，已在 CI 实测可用。
+    - xcode-27

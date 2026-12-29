@@ -66,9 +66,11 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
-          echo "has_keystore=$([ -n "$KEYSTORE_BASE_64" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "has_google_services=$([ -n "$GOOGLE_SERVICES_JSON" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "has_sentry=$([ -n "$SENTRY_AUTH_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          {
+            echo "has_keystore=$([ -n "$KEYSTORE_BASE_64" ] && echo true || echo false)"
+            echo "has_google_services=$([ -n "$GOOGLE_SERVICES_JSON" ] && echo true || echo false)"
+            echo "has_sentry=$([ -n "$SENTRY_AUTH_TOKEN" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
 
   android-foss:
     needs: [ preflight ]
@@ -494,7 +496,8 @@ jobs:
         run: |
           dsym_dir="composeApp/build/archives/release/PiPixiv.xcarchive/dSYMs"
           test -d "$dsym_dir"
-          find "$dsym_dir" -maxdepth 1 -name '*.dSYM' | grep -q .
+          dsyms="$(find "$dsym_dir" -maxdepth 1 -name '*.dSYM')"
+          test -n "$dsyms"
           "$SENTRY_CLI_EXECUTABLE" debug-files upload \
             --org "$SENTRY_ORG" \
             --project "$SENTRY_PROJECT" \
@@ -549,9 +552,11 @@ jobs:
           if [[ "${{ inputs.prerelease }}" == "true" || "$VERSION_TAG" =~ -(rc|alpha|beta|nightly|dev) ]]; then
             IS_PRE="true"
           fi
-          echo "VERSION_TAG=$VERSION_TAG" >> "$GITHUB_ENV"
-          echo "EDITION=$EDITION" >> "$GITHUB_ENV"
-          echo "IS_PRE=$IS_PRE" >> "$GITHUB_ENV"
+          {
+            echo "VERSION_TAG=$VERSION_TAG"
+            echo "EDITION=$EDITION"
+            echo "IS_PRE=$IS_PRE"
+          } >> "$GITHUB_ENV"
 
       - name: Stage available release assets and checksums
         run: |

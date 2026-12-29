@@ -18,6 +18,8 @@ on:
       - 'feature/setting/src/commonMain/kotlin/com/mrl/pixiv/setting/LanguageHelper.kt'
       - 'scripts/check_localizations.py'
       - '.github/workflows/localizations.yml'
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read

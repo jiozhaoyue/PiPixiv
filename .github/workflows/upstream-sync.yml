@@ -1,0 +1,89 @@
+name: Upstream Sync
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  check-and-prepare-pr:
+    if: github.repository != 'darriousliu/PiPixiv'
+    runs-on: ubuntu-latest
+    env:
+      UPSTREAM_REPO: darriousliu/PiPixiv
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: Check upstream latest stable release and prepare merge PR or conflict issue
+        run: |
+          set -euo pipefail
+          latest_tag="$(gh api "repos/${UPSTREAM_REPO}/releases/latest" --jq '.tag_name // empty')"
+          if [[ -z "$latest_tag" ]]; then
+            echo "未获取到上游正式 Release 标签，跳过。"
+            exit 0
+          fi
+          echo "上游最新正式标签：$latest_tag"
+
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git" 2>/dev/null || true
+          git fetch --no-tags upstream "refs/tags/${latest_tag}:refs/tags/upstream-${latest_tag}"
+
+          if git merge-base --is-ancestor "refs/tags/upstream-${latest_tag}" HEAD; then
+            echo "当前分支已包含上游 ${latest_tag}，无需同步。"
+            echo "当前 \`master\` 已包含上游 \`${latest_tag}\`。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          branch="sync/upstream-${latest_tag}"
+          existing_pr="$(gh pr list --head "$branch" --state all --json number --jq '.[0].number // empty')"
+          if [[ -n "$existing_pr" ]]; then
+            echo "已存在同步 PR #${existing_pr}（分支 ${branch}），跳过重复创建。"
+            exit 0
+          fi
+
+          git checkout -b "$branch"
+          if git merge --no-commit --no-ff "refs/tags/upstream-${latest_tag}"; then
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore(upstream): 合并上游 ${UPSTREAM_REPO} ${latest_tag}"
+            git push -u origin "$branch"
+            gh pr create --draft \
+              --base master \
+              --head "$branch" \
+              --title "chore(upstream): 合并上游 ${UPSTREAM_REPO} ${latest_tag}" \
+              --body "自动探测到上游稳定版本 \`${latest_tag}\` 并完成无冲突试合流。请在合并前确认全部 CI 通过并复核与本仓定制变更（如 \`engineSettings\`、CI 门禁）的兼容性。"
+          else
+            conflicts="$(git diff --name-only --diff-filter=U | sort)"
+            git merge --abort
+            title="[Upstream] 同步 ${UPSTREAM_REPO} ${latest_tag} 存在合并冲突"
+            existing_issue="$(gh issue list --state open --search "\"${latest_tag}\" in:title" --json number,title | jq -r --arg title "$title" '.[] | select(.title == $title) | .number' | head -n 1)"
+            if [[ -n "$existing_issue" ]]; then
+              echo "已存在冲突追踪 Issue #${existing_issue}，跳过重复创建。"
+              exit 0
+            fi
+            {
+              echo "上游 \`${UPSTREAM_REPO}\` 已发布稳定版本 \`${latest_tag}\`，自动试合流遇到冲突并已回滚，请人工合流。"
+              echo ""
+              echo "### 冲突文件"
+              echo '```text'
+              echo "$conflicts"
+              echo '```'
+              echo ""
+              echo "上游 Release：https://github.com/${UPSTREAM_REPO}/releases/tag/${latest_tag}"
+            } > /tmp/upstream-conflict.md
+            gh issue create --title "$title" --label "enhancement" --body-file /tmp/upstream-conflict.md
+          fi

@@ -35,6 +35,7 @@ on:
       - 'lib_strings/**'
       - 'scripts/check_localizations.py'
       - '.github/workflows/kmp-fast-ci.yml'
+  workflow_call:
   workflow_dispatch:
 
 concurrency:

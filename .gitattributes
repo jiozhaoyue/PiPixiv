@@ -1,1 +1,17 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff2 binary
+*.zip binary
+*.jar binary
+*.so binary
+*.dylib binary
+*.dll binary
 build-logic/src/test/resources/desktop-sentry/mapping.txt text eol=lf
