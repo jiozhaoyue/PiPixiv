@@ -1,5 +1,7 @@
 # Pixiv 客户端基底、解耦引擎与自由软件路线交接文档（供下会话讨论）
 
+> **最新状态（2026-12-30）**：本文档 §6 所列战略分叉与学习流程 `/grill-me` 已全部完成拍板，唯一权威规格见 [docs/rfcs/architecture-and-learning-spec.md](rfcs/architecture-and-learning-spec.md)（`Status: Accepted`），下会话执行入口见 [docs/handoff-three-repo-execution-plan.md](handoff-three-repo-execution-plan.md)。
+
 > 生成时间：2026-12-30
 > 用途：沉淀本会话已核实的一手事实、已废止旧口径、待拍板战略分叉与下会话待 Grill 学习流程清单。
 > 前序废止档案：[docs/rfcs/ci-distribution-matrix.md](rfcs/ci-distribution-matrix.md)（`Status: Superseded`）、[docs/handoff-ci-distribution.md](handoff-ci-distribution.md)（已标注作废）。
