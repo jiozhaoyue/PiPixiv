@@ -1,7 +1,8 @@
-# PiPixiv × PixAll CI 与多维笛卡尔分发矩阵交接文档
+# PiPixiv × PixAll CI 与分发交接快照（历史档案，分发口径已作废）
 
+> **作废提示（2026-12-30）**：本文中的「六轨笛卡尔分发矩阵」「`store` 商业商店合规轨与分级硬锁」「`plus-embedded` 实验分支」口径已作废；当前项目前提为自由软件分发优先、主干零阉割、目标手机 Android 16 (API 36)+、取消笛卡尔矩阵。后续规划重新对齐后再出具新版 RFC。
 > 生成时间：2026-12-30（交接快照）
-> 权威规格：[docs/rfcs/ci-distribution-matrix.md](rfcs/ci-distribution-matrix.md)（`Status: Accepted`）
+> 历史规格：[docs/rfcs/ci-distribution-matrix.md](rfcs/ci-distribution-matrix.md)（`Status: Superseded`）
 > 代码基线：`origin/master` = `298d1ed6aadc68f0514aafd8c2b50005d326ca0f`（提交本文档后以最新 `HEAD` 为准）
 
 ---

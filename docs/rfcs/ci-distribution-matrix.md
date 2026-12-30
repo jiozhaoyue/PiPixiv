@@ -1,6 +1,6 @@
-# PiPixiv × PixAll 多维笛卡尔分发矩阵与 CI 架构规范
+# PiPixiv × PixAll 多维笛卡尔分发矩阵与 CI 架构规范（已作废）
 
-- **Status**: Accepted
+- **Status**: Superseded（2026-12-30 作废：取消六轨笛卡尔矩阵、`store` 商业商店合规硬锁与 `plus-embedded` 实验膨化；项目主路线切换为自由软件分发优先、主干零阉割、目标手机 Android 16 (API 36)+、便携包随文件夹走）
 - **Date**: 2026-12-30
 - **Scope**: 根目录 KMP 应用（`Apache-2.0`）、`engine/` 无头 Python 引擎（`GPL-3.0-or-later`）、`web/` 官网与隐私政策/动态软件源（`private: true`）、`npm` 自动生成 SDK 与可选薄桥接包。
 
