@@ -1,6 +1,7 @@
 # 三仓解耦与视觉媒体偏好学习实施计划（下会话交接文档）
 
-> 生成时间：2026-12-30
+> 生成时间：2026-12-30（2026-12-31 已更新状态）
+> **最新实时断点**：[docs/goal-execution-log.md](goal-execution-log.md)（已完成 3 轮 `/grill-me`、权威 RFC 修订、`product-roadmap.md` 标 `Superseded`、契约 v1.1 同步、`AiCuratedFeedScreen` `FileKit` `.zip` 与 13 语、`PiPixiv/engine/` 重复目录清理、Python 单测与双引擎局域网往返联调；后台运行 `task-176` Gradle 三段构建与 `task-199` 两 Python 仓推送）
 > 权威规格：[docs/rfcs/architecture-and-learning-spec.md](rfcs/architecture-and-learning-spec.md)（`Status: Accepted`）
 > 前序快照：[docs/handoff-architecture-strategy.md](handoff-architecture-strategy.md)（已完成 `/grill-me` 四轮对齐，以 Accepted RFC 为准）
 > 在途代码：[docs/handoff-m1-local-dev.md](handoff-m1-local-dev.md)（工作区 M1 未提交改动原样保留，未纳入本次提交）
@@ -14,7 +15,7 @@
 3. **自由软件路线**：全线 `GPL-3.0-or-later`（`PiPixiv-pixall` 对上游提补丁保持 `Apache-2.0` 边界）；废除笛卡尔矩阵、`store` 商业商店硬锁轨与 `plus-embedded` 实验分支。
 4. **零硬编码外发策略**：外部推理/API 端点、鉴权与外发规则全部由用户可见配置驱动。
 5. **零权重入代码仓**：所有模型权重（`.ort` / `.gguf` / 词表）均通过清单 SHA-256 校验按需下载或离线导入。
-6. **在途保护与仓群白名单**：本仓原有 M1 未提交改动（13 改 + 18 新增）保持原状；新建 `pixall-engine` / `pixall-vision` 本地或远端仓前，须先经用户确认并在主机 `[[maintained_repos]]` 台账登记（`ENG-REPO-03`）。
+6. **在途保护与仓群白名单**：本仓原有 M1 改动已与阶段 E 改动合并共存于工作区（当前 24 改 + 13 组未追踪）；`pixall-engine` / `pixall-vision` 已创建于 `jiozhaoyue-own/` 并登记入主机 `[[maintained_repos]]` 台账（`ENG-REPO-03`，待提交推送）。
 
 ---
 
@@ -70,13 +71,20 @@
 - 目标本机实测性能：WD14 v3、Camie-Tagger v2、`Jev-Vision-0.8B`（Q4 + `mmproj`）与 `sqlite-vec`/`LanceDB`/`USearch` 在你真实设备上的吞吐、内存与延迟（当前 RFC 数值属 `search_web` 社区区间）。
 - `Jev-Vision-0.8B` 对极端内容分级的置信度偏移与拒判率，须在 P3 用真实样本集验证后再定其复核上限。
 - `Pixiv` 单账号实际 `429` 阈值与 `related_illusts` 召回质量，须在 P2 低频实测标定默认间隔。
-- 工作区 `PiPixiv` 既有 M1 未提交改动状态（含 [handoff-m1-local-dev.md](handoff-m1-local-dev.md) 所列 13 改 + 18 新增）仍待 P0 拍板处理。
-- 本机无 Android SDK（见 [handoff-m1-local-dev.md](handoff-m1-local-dev.md#L80)），P1 Android 16+ APK 构建需走 CI 或先补齐 SDK。
+- 工作区 `PiPixiv` 既有 M1 未提交改动与阶段 E 新增/修改当前共存于工作区（24 个已改文件、13 组未追踪目录/文件，`git diff --check` 干净，待阶段 E/F 验收后统一提交）。
+- 本机无 Android SDK（`ANDROID_HOME` / `ANDROID_SDK_ROOT` 均为空、无 `local.properties`），P1 Android 16+ APK 构建需走 CI 或先补齐 SDK。
+- `desktopApp/build/compose/binaries/main/app/PiPixiv` 已存在，`:desktopApp:createPortableZip` 与便携目录整目录移动运行尚未执行。
+- `PiPixiv/engine/` 与 `pixall-engine` 对比零独有文件（仅存已迁出目录），但 `engine/`、`.github/workflows/engine-ci.yml`、`.github/workflows/engine-release.yml` 与 `scripts/ecosystem_radar.py:143` 尚未清理。
+- `pixall-engine` 与 `pixall-vision` 均尚无任何 Git 提交（`NO_COMMITS`），`PiPixiv/.trellis/` 与 `pixall-vision/.trellis/` 尚未初始化。
 
 ---
 
 ## 5. 下会话接手第一条可执行动作
 
-1. 先读 [docs/rfcs/architecture-and-learning-spec.md](rfcs/architecture-and-learning-spec.md) 与本文件，不再重问已锁定项。
-2. 一次性向用户确认 P0 前置：M1 未提交改动去向、`pixall-engine` / `pixall-vision` 仓路径与远端（登记 `[[maintained_repos]]`）。
-3. 随后直接启动 P0 三份跨仓契约落盘与 P1 `portable.marker` / `Portable.zip` 改造。
+1. 直接读 [docs/goal-execution-log.md](goal-execution-log.md) §4 恢复清单，不再重问已锁定项。
+2. `task-75` 与 `task-264` 均已 `BUILD SUCCESSFUL`（无需重跑），直接推进：
+   - 在 `AiCuratedFeedScreen.kt` 复用 `FileKit`（参考 `AppDataScreen.kt`）与 `TastePackCodec` 补齐便携口味包 `.zip` 一键导入导出；
+   - 删除 `PiPixiv/engine/`、`.github/workflows/engine-ci.yml`、`.github/workflows/engine-release.yml` 并清理 `scripts/ecosystem_radar.py:143` 与 `kmp-fast-ci.yml:55-62`；
+   - 分离运行 `./gradlew -p build-logic test` 与 `./gradlew :desktopApp:createPortableZip`（不混 `-PcomposePreview=true`）；
+   - 实起 `pixall-engine`（`:4001`）与 `pixall-vision`（`:4002`）完成局域网 OpenAPI `/docs` + Bearer 鉴权 + 口味包互通联调；
+   - 四仓提交推送并核对本地与远端 SHA 一致（`cross-ops-repo` 仅暂存 `hosts/cachyos-xt9060/jiozhaoyue.toml` 增量）。

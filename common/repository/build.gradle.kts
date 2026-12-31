@@ -43,6 +43,7 @@ kotlin {
             implementation(libs.bundles.kotlinx.serialization)
             // Ktor
             implementation(libs.bundles.kotlinx.ktor)
+            implementation(libs.kotlinx.ktor.client.websockets)
 
             // Coil
             implementation(project.dependencies.platform(libs.coil3.bom))

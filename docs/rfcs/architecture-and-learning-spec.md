@@ -1,9 +1,9 @@
 # PiPixiv × PixAll 架构基线与偏好学习流程规格书
 
 - **Status**: Accepted
-- **Date**: 2026-12-30
-- **Source**: 基于 [docs/handoff-architecture-strategy.md](../handoff-architecture-strategy.md) 与 `/grill-me` 四轮对齐定稿。
-- **Media Scope**: 本体系严格聚焦**视觉媒体（插画 / 漫画 / 动图）**；小说业务独立在 `pixall-engine` 与 `pixall-vision` 体系之外（上游客户端既有小说功能原样保留）。
+- **Date**: 2026-12-31（基于 2026-12-30 版本增补三轮 `/grill-me` 拍板条款）
+- **Source**: 基于 [docs/handoff-architecture-strategy.md](../handoff-architecture-strategy.md) 与 2026-12-30 / 2026-12-31 两阶段 `/grill-me` 全量定稿；旧 [product-roadmap.md](product-roadmap.md) 已标为 `Superseded`。
+- **Media Scope**: `pixall-engine` 与 `pixall-vision` 的抓取、打标、推理与偏好训练严格聚焦**视觉媒体（插画 / 漫画 / 动图）**；分域枚举规则契约统一覆盖 9 域（含 `NOVEL` 与 `COMMENT`），其中小说与评论域规则由 `PiPixiv` 本地数据库消费，引擎侧按需提供纯规则备份存储。
 
 ---
 
@@ -11,12 +11,12 @@
 
 | 决策项 | 已锁定结论 |
 |---|---|
-| **价值与分发前提** | 自由软件运动为先（F-Droid / IzzyOnDroid / Obtainium / GitHub・Codeberg Releases / 包源），主干零功能裁切；废除旧笛卡尔矩阵、`store` 商业商店硬锁轨与 `plus-embedded` 实验分支 |
-| **目标平台** | **Android 16 (API 36)+ / Linux / Windows**（iOS 与 macOS 彻底剔除） |
-| **基底客户端（Q1）** | **`darriousliu/PiPixiv`**（三端单一 Compose MP UI 低侵入、F-Droid 纯净 FOSS 可复现构建、现成三端共用纯 Kotlin `ai.onnxruntime.*` 底座；桌面端自补 `Portable.zip` 与 `portable.marker`） |
-| **仓库切分（Q2）** | **三仓解耦**：客户端薄壳 + `pixall-engine`（无头爬虫/库存中枢）+ `pixall-vision`（跨端打标与偏好学习，零权重入代码仓） |
-| **产品定位（Q3）** | **对用户一体化 App、对工程解耦双核**（Better Pixiv Client + Pluggable Backend Engine with AI）；客户端与引擎脱离对方均可独立闭环运行 |
-| **在途 M1 改动（Q4）** | 暂留 `PiPixiv` 工作区原状，待学习流程 Grill 定稿后再决定保留提交或迁出 |
+| **价值与分发前提** | 自由软件运动为先（F-Droid / IzzyOnDroid / Obtainium / GitHub・Codeberg Releases / 包源），主干零功能裁切；废除旧笛卡尔矩阵、`store` 商业商店硬锁轨、`edition` 分裂开关、`npm @<scope>` 遗留确认项与 `plus-embedded` 实验分支 |
+| **目标平台与唯一 WebUI** | **Android 16 (API 36)+ / Linux / Windows / Web（CMP `wasmJs` 同源 WebUI）**；iOS 与 macOS 维持剔除。App 与 WebUI 共用同一套 Compose Multiplatform UI，既有界面保持原貌，自有能力通过菜单 / Tab / 按钮入口注入；`web/` 保留 Next.js 16 官网静态介绍站职责 |
+| **基底客户端（Q1）** | **`darriousliu/PiPixiv`**（单一 Compose MP UI 低侵入、F-Droid 纯净 FOSS 可复现构建、现成纯 Kotlin `ai.onnxruntime.*` 底座；桌面端补 `Portable.zip` 与 `portable.marker`；Web 端补 `wasmJs` 目标与浏览器适配层） |
+| **仓库切分（Q2）** | **三仓解耦**：`PiPixiv-pixall`（客户端薄壳）+ `pixall-engine`（无头爬虫/库存中枢）+ `pixall-vision`（跨端打标与偏好学习，零权重入代码仓） |
+| **产品定位（Q3）** | **对用户一体化 App/WebUI、对工程解耦双核**（Better Pixiv Client + Pluggable Backend Engine with AI）；客户端与引擎脱离对方均可独立闭环运行 |
+| **在途代码处置（Q4）** | 完整收口既有 M1 与阶段 E 基线（`AiCuratedFeedScreen` `FileKit` 与 13 语、清理重复 `PiPixiv/engine/` 与旧工作流引用、跑通构建门禁与双引擎联调）后提交推送四仓 |
 
 ### 已排除候选（实测依据）
 
@@ -45,7 +45,28 @@
 - **多路透明召回**：关注画师新作 + 收藏邻近/同画师 + 高权重标签组合检索 + 本地库存 + 公开榜探索池，每路权重透明可调，摆脱官方黑盒推荐。
 - **可解释分层精排**：客观标签权重 + 视觉向量相似度 + 轻量个人评分头；单图展示命中词与加减分理由并支持点词一键纠偏。
 - **防信息茧房与漂移适应**：可调探索配比（出厂预置如 80% 贴合 + 15% 邻近新画风 + 5% 陌生高分）+ SM-2 衰减复评队列；支持会话级一键切换纯口味或强探索。
-- **三级渐进负反馈**：无感/快划仅轻降权（可复评）；明确不喜欢/左滑强降权并在当前频道隔离；软删墓碑/拉黑画师标签写墓碑锁（自动抓取默认略过，均可一键撤销）。
+- **三级渐进负反馈与可配置曝光台账（2026-12-31 修订）**：系统推荐流未打标条目处置策略完全由用户配置，**出厂默认为 `IGNORE_UNRECORDED`（不操作、不记录）**；可切换为 `WEAK_DISLIKE`（轻降权可复评）、`IMPLICIT_DISLIKE`（强不喜欢逐条落账，支持一键撤销）或 `PERMANENT_HIDE`（移出推荐流，人工撤销恢复）。收藏、喜欢、保存/下载、贴自定义标签均为可勾选豁免打标动作（默认豁免）。明确左滑强降权并在当前频道隔离，软删墓碑/拉黑写墓碑锁（均支持撤销）。
+
+### 2026-12-31 增补决策：WebUI 适配、热度绕过、分域枚举、下载热切与外部控制台复用（已锁定）
+
+- **CMP `wasmJs` 同源 WebUI**：
+  - 复用 `wasmJs` 原生支持组件：Compose MP 1.13.0、Navigation 3、Coil 3、Room 3（OPFS Web Worker）、Ktor、`kotlinx.serialization`。
+  - 抽离浏览器适配层：`mmkv-kotlin` → `localStorage`/IndexedDB；`OkHttp` + `Conscrypt` → Ktor Fetch 经 `pixall-engine` 同源反代解决 CORS / `Referer` / SNI；`pipixiv-onnxruntime` → 委派远端 `pixall-vision`；`nucleus-webview` → 表单 / Cookie / OAuth 回调；逐模块补齐 `wasmJsMain` `expect`/`actual`。
+- **复用搜索机制与热度排序三档策略链**：
+  - 复用 `SearchIllustQuery` 与现有搜索管线：① `popular-preview` 首屏速览（标明约 30 条预览上限）；② 展开翻页叠加 `users入り` 里程碑标签与 `date_desc` 时间窗切片拉齐深度结果；③ 支持选填自有 Premium 中转账号直调 `popular_desc`（含 `bookmark_num_min/max`）。界面显式标注当前档位与结果覆盖状态。
+- **强类型跨仓分域枚举黑白名单（JSON Schema 单源驱动）**：
+  - `RuleDomain`（9 域）：`HOME_RECOMMEND`、`SEARCH`、`RANKING`、`FOLLOWING`、`BOOKMARK`、`CRAWLER_ENQUEUE`、`AI_FEED`、`NOVEL`、`COMMENT`。
+  - `RuleListKind`（3 类）：`BLACK`、`WHITE`、`ONLY_WHITE`。
+  - `RuleEntityType`（9 类）：`CREATOR_ID`、`POST_ID`、`TAG_EXACT`、`TAG_REGEX`、`KEYWORD`、`SERIES_ID`、`AI_FLAG`、`RATING`、`ACCOUNT_ID`。
+  - 冲突求值固定顺序：`域内白名单 → 域内黑名单 → 全局默认`，统一替代自由字符串分支判断。
+- **下载高级模式 = 爬虫 & 双引擎无损热切**：
+  - 下载页开启「高级模式」即展开爬虫策略与控制台入口。
+  - `DownloadManager` / `DownloadStrategy` 与 `pixall-engine` / `LocalCrawlerRepository` 共用统一任务账本（`task_key = (illustId, index)` + 单调递增 `attempt_token` + 临时文件 HTTP `Range` 字节偏移 + 抓取游标 + 已完成跳过索引）。
+  - 切换引擎时原引擎挂起刷盘最新偏移与游标并交接 `attempt_token`，新引擎读取账本无缝续传，进度连续不断。
+- **爬虫与模型控制台完全解耦复用 + 4 层个性化**：
+  - `pixall-engine` 为唯一爬虫执行真源，支持可插拔控制台驱动注册表：内置 `EngineJobsSection` + OpenAPI `/docs` 常驻可用；`mayswind/AriaNg`（MIT，Aria2 RPC 适配器）与 `crawlab-team/crawlab`（BSD-3-Clause，`crawlab-lite` 单机版）按需开关挂载。
+  - `pixall-vision` 为模型与数据集真源，深度打标/向量聚类/去重/主动学习复核按需挂接 `Voxel51/fiftyone`（Apache-2.0）。
+  - 4 层正交个性化外置配置：① 规则与策略 JSON/YAML/TOML；② 抓取命名模板、并发退避与 `SourceSpec`/`PlatformAdapter` 插件；③ 原生外观与全部外部控制台 URL/启停开关外显可调；④ 口味包 `.zip`、多频道 Profile、外部 OpenAI/VLM 端点与 SHA-256 模型包清单。
 
 ### Round 3：Android 16+ / Linux / Windows 分层推理与存储（已锁定）
 - **轻轨推理（主包零权重）**：双模式自动切换——单机按需导入量化 ONNX 轻包并复用现有 `.ort` 清单校验底座（充电+空闲批处理）；连通桌面/NAS `pixall-engine` 时优先卸荷打标/提向量至远端，手机仅拉轻量权重与评分。

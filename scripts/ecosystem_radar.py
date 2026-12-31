@@ -140,7 +140,7 @@ def build_candidate_issues(
             f"- 版本：`{rel['tag']}`（{rel.get('published_at')}）\n"
             f"- 链接：{rel.get('url')}\n\n"
             f"## 建议动作\n"
-            f"核对上述版本新增特性与修复，评估同步至本仓前端或 `engine/`。\n"
+            f"核对上述版本新增特性与修复，评估同步至本仓前端或 `pixall-engine` / `pixall-vision`。\n"
         )
         candidates.append(
             {

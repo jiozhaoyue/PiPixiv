@@ -113,6 +113,8 @@ import com.mrl.pixiv.setting.block.BlockNovelScreen
 import com.mrl.pixiv.setting.block.BlockSettingsScreen
 import com.mrl.pixiv.setting.block.BlockTagScreen
 import com.mrl.pixiv.setting.block.BlockUserScreen
+import com.mrl.pixiv.setting.curated.AiCuratedFeedScreen
+import com.mrl.pixiv.setting.engine.EngineSettingScreen
 import com.mrl.pixiv.setting.block.CloudMuteScreen
 import com.mrl.pixiv.setting.download.DownloadScreen
 import com.mrl.pixiv.setting.gallery.ComponentGalleryScreen
@@ -343,6 +345,12 @@ private fun buildDestinationEntryProvider(
     }
     entry<Destination.FileNameFormat> {
         FileNameFormatScreen()
+    }
+    entry<Destination.EngineSetting> {
+        EngineSettingScreen()
+    }
+    entry<Destination.AiCuratedFeed> {
+        AiCuratedFeedScreen()
     }
     entry<Destination.AiTranslationSetting> {
         AiTranslationSettingScreen()

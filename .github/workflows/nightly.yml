@@ -19,8 +19,5 @@ jobs:
   kmp-fast:
     uses: ./.github/workflows/kmp-fast-ci.yml
 
-  engine:
-    uses: ./.github/workflows/engine-ci.yml
-
   web:
     uses: ./.github/workflows/web-ci.yml

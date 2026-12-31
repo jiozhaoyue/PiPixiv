@@ -58,6 +58,7 @@ class SettingAdaptiveLayoutTest {
         assertEquals(SettingPage.AppData, resolveSelectedSettingItem(Destination.AppData))
         assertEquals(SettingPage.AppData, resolveSelectedSettingItem(Destination.DataRecovery()))
         assertEquals(SettingPage.Download, resolveSelectedSettingItem(Destination.FileNameFormat))
+        assertEquals(SettingPage.Engine, resolveSelectedSettingItem(Destination.EngineSetting))
         assertEquals(SettingPage.Block, resolveSelectedSettingItem(Destination.BlockSettings))
         assertEquals(SettingPage.Block, resolveSelectedSettingItem(Destination.BlockUser))
         assertEquals(SettingPage.Block, resolveSelectedSettingItem(Destination.CloudMute))

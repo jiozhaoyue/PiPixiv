@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImportExport
@@ -85,6 +86,8 @@ import com.mrl.pixiv.strings.browsing_setting
 import com.mrl.pixiv.strings.data_storage_title
 import com.mrl.pixiv.strings.default_open
 import com.mrl.pixiv.strings.download_settings_title
+import com.mrl.pixiv.strings.engine_cockpit_desc
+import com.mrl.pixiv.strings.engine_cockpit_title
 import com.mrl.pixiv.strings.export_token
 import com.mrl.pixiv.strings.history_setting
 import com.mrl.pixiv.strings.label_default
@@ -112,8 +115,8 @@ import org.koin.compose.viewmodel.koinViewModel
 internal const val SETTING_ROW_TAG_PREFIX = "setting_row_"
 
 internal enum class SettingPage {
-    Appearance, Network, Browsing, Search, History, Privacy, Download, NovelReader, AiTranslation, Block, AppData,
-    AccountManagement,
+    Appearance, Network, Browsing, Search, History, Privacy, Download, Engine, NovelReader, AiTranslation, Block,
+    AppData, AccountManagement,
 }
 
 /** 根据双栏右侧活跃详情分支的根路由，判定设置主目录左栏应高亮的入口项。 */
@@ -132,6 +135,7 @@ internal fun resolveSelectedSettingItem(activeDetailRoot: Destination?): Setting
     Destination.AppData,
     is Destination.DataRecovery -> SettingPage.AppData
     Destination.FileNameFormat -> SettingPage.Download
+    Destination.EngineSetting -> SettingPage.Engine
     Destination.BlockSettings,
     Destination.BlockIllust,
     Destination.BlockNovel,
@@ -185,6 +189,7 @@ fun SettingScreen(
                 SettingPage.History -> navigationManager.navigateToHistorySettingScreen()
                 SettingPage.Privacy -> navigationManager.navigateToPrivacySettingScreen()
                 SettingPage.Download -> navigationManager.navigateToFileNameFormatScreen()
+                SettingPage.Engine -> navigationManager.navigateToEngineSettingScreen()
                 SettingPage.NovelReader -> navigationManager.navigateToNovelReaderSettingScreen()
                 SettingPage.AiTranslation -> navigationManager.navigateToAiTranslationSettingScreen()
                 SettingPage.Block -> navigationManager.navigateToBlockSettings()
@@ -385,6 +390,16 @@ internal fun SettingContent(
                                 icon = Icons.Rounded.Save,
                                 selectedPage = selectedPage,
                                 onNavigate = onNavigate,
+                            )
+                        }
+                        item {
+                            SettingNavigationRow(
+                                page = SettingPage.Engine,
+                                title = stringResource(RStrings.engine_cockpit_title),
+                                icon = Icons.Rounded.Dns,
+                                selectedPage = selectedPage,
+                                onNavigate = onNavigate,
+                                supportingContent = { Text(stringResource(RStrings.engine_cockpit_desc)) },
                             )
                         }
                         item {

@@ -553,6 +553,45 @@ class PictureViewModel(
         BlockingRepositoryV2.removeBlockUser(userId)
     }
 
+    /** 将当前作品推送至 PixAll 引擎下载队列（手动 ID 来源）。 */
+    fun pushToEngineDownload() {
+        val illust = state.illust ?: return
+        val engineRepo: com.mrl.pixiv.common.repository.EngineRepository by inject()
+        viewModelScope.launch {
+            try {
+                engineRepo.createDownloadJob(
+                    sourceType = "manual_ids",
+                    sourceParams = kotlinx.serialization.json.buildJsonObject {
+                        put(
+                            "post_ids",
+                            kotlinx.serialization.json.JsonArray(
+                                listOf(kotlinx.serialization.json.JsonPrimitive(illust.id.toString())),
+                            ),
+                        )
+                    },
+                )
+                ToastUtil.safeShortToast(RStrings.download_add_to_queue)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(throwable = e, tag = TAG) { "Push to engine failed" }
+                ToastUtil.safeShortToast(RStrings.download_failed)
+            }
+        }
+    }
+
+    /** 向本地端侧 L1 偏好引擎记录一次快速显式反馈（手机与桌面均可离线训练）。 */
+    fun recordLocalPreference(action: String) {
+        val illust = state.illust ?: return
+        val prefEngine: com.mrl.pixiv.common.repository.preference.LocalPreferenceEngine by inject()
+        prefEngine.recordFeedback(
+            postId = illust.id.toString(),
+            action = action,
+            tags = illust.tags?.map { it.name }.orEmpty(),
+            creatorId = illust.user.id.toString(),
+        )
+    }
+
     fun downloadUgoiraAsGIF() {
         viewModelScope.launchImageOperation("Unable to enqueue Ugoira") {
             val illust = state.illust ?: return@launchImageOperation

@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.HideImage
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Link
@@ -167,6 +168,8 @@ import com.mrl.pixiv.picture.components.UgoiraPlayer
 import com.mrl.pixiv.picture.components.rememberArtworkPagePlaceholder
 import com.mrl.pixiv.strings.cancel_user_blocked
 import com.mrl.pixiv.strings.copy_link
+import com.mrl.pixiv.strings.curated_action_like
+import com.mrl.pixiv.strings.curated_action_push_dl
 import com.mrl.pixiv.strings.download
 import com.mrl.pixiv.strings.download_with_size
 import com.mrl.pixiv.strings.export_failed
@@ -898,6 +901,14 @@ internal fun PictureScreen(
         onDismissBottomMenu = ::dismissBottomMenu,
         onToggleBlockIllust = {
             if (isIllustBlocked) pictureViewModel.removeBlockIllust() else pictureViewModel.blockIllust()
+            dismissBottomMenu()
+        },
+        onPushToEngine = {
+            pictureViewModel.pushToEngineDownload()
+            dismissBottomMenu()
+        },
+        onLikeLocalPreference = {
+            pictureViewModel.recordLocalPreference("like")
             dismissBottomMenu()
         },
         navToUserDetailScreen = navToUserDetailScreen,
@@ -1781,6 +1792,8 @@ private fun PictureDetailSheets(
     showAdvancedBookmark: Boolean,
     onDismissBottomMenu: () -> Unit,
     onToggleBlockIllust: () -> Unit,
+    onPushToEngine: () -> Unit,
+    onLikeLocalPreference: () -> Unit,
     navToUserDetailScreen: (Long) -> Unit,
     onDismissDownloadPicker: () -> Unit,
     onDownloadPages: (List<Int>) -> Unit,
@@ -1796,6 +1809,8 @@ private fun PictureDetailSheets(
             ArtworkMoreSheetContent(
                 isIllustBlocked = isIllustBlocked,
                 onToggleBlock = onToggleBlockIllust,
+                onPushToEngine = onPushToEngine,
+                onLikeLocalPreference = onLikeLocalPreference,
             ) {
                 UserFollowInfo(
                     illust = illust,
@@ -1835,32 +1850,57 @@ private fun PictureDetailSheets(
 private fun ArtworkMoreSheetContent(
     isIllustBlocked: Boolean,
     onToggleBlock: () -> Unit,
+    onPushToEngine: () -> Unit,
+    onLikeLocalPreference: () -> Unit,
     author: @Composable () -> Unit,
 ) {
-    val shapes = ListItemDefaults.segmentedShapes(0, 1)
     Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = shapes.shape,
+            shape = ListItemDefaults.segmentedShapes(0, 1).shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Box(Modifier.padding(16.dp)) { author() }
         }
-        SegmentedListItem(
-            onClick = throttleClick(onClick = onToggleBlock),
-            shapes = shapes,
-            colors = sheetSegmentColors(),
-            leadingContent = {
-                Icon(
-                    imageVector = if (isIllustBlocked) Icons.Rounded.Image else Icons.Rounded.HideImage,
-                    contentDescription = null,
-                )
-            },
-        ) {
-            Text(stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.hide_illust))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SegmentedListItem(
+                onClick = throttleClick(onClick = onToggleBlock),
+                shapes = ListItemDefaults.segmentedShapes(0, 3),
+                colors = sheetSegmentColors(),
+                leadingContent = {
+                    Icon(
+                        imageVector = if (isIllustBlocked) Icons.Rounded.Image else Icons.Rounded.HideImage,
+                        contentDescription = null,
+                    )
+                },
+            ) {
+                Text(stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.hide_illust))
+            }
+            SegmentedListItem(
+                onClick = throttleClick(onClick = onPushToEngine),
+                shapes = ListItemDefaults.segmentedShapes(1, 3),
+                colors = sheetSegmentColors(),
+                leadingContent = {
+                    Icon(imageVector = Icons.Rounded.Download, contentDescription = null)
+                },
+            ) {
+                Text(stringResource(RStrings.curated_action_push_dl))
+            }
+            SegmentedListItem(
+                onClick = throttleClick(onClick = onLikeLocalPreference),
+                shapes = ListItemDefaults.segmentedShapes(2, 3),
+                colors = sheetSegmentColors(),
+                leadingContent = {
+                    Icon(imageVector = Icons.Rounded.Favorite, contentDescription = null)
+                },
+            ) {
+                Text(stringResource(RStrings.curated_action_like))
+            }
         }
     }
 }

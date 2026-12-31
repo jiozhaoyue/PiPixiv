@@ -418,6 +418,30 @@ tasks.matching { it.name == "hotRunAsync" || it.name == "hotDevAsync" }.configur
 
 logger.quiet("debug: ${findProperty("debug")}")
 
+val createPortableZip = tasks.register<Zip>("createPortableZip") {
+    group = "distribution"
+    description = "Packages desktop distributable with portable.marker directory layout"
+    dependsOn("createDistributable")
+    val appDist = layout.buildDirectory.dir("compose/binaries/main/app")
+    val rootFolder = "${rootProject.name}-Portable"
+    val markerDir = layout.buildDirectory.dir("generated/portableMarker")
+    doFirst {
+        val dir = markerDir.get().asFile
+        listOf("data", "library", "modules/crawler", "modules/models").forEach { sub ->
+            dir.resolve(sub).mkdirs()
+        }
+        dir.resolve("portable.marker").writeText("pipixiv-portable-v1\n")
+    }
+    from(appDist) {
+        into("$rootFolder/app")
+    }
+    from(markerDir) {
+        into(rootFolder)
+    }
+    archiveFileName.set("${rootProject.name}-Portable-${findProperty("versionName") ?: "dev"}.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("compose/binaries/portable"))
+}
+
 if (findProperty("debug") != "true") {
     afterEvaluate {
         val proguardReleaseJars = tasks.named<AbstractProguardTask>("proguardReleaseJars")

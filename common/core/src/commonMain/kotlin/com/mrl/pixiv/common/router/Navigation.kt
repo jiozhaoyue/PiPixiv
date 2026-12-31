@@ -113,6 +113,12 @@ sealed class Destination : NavKey {
     data object FileNameFormat : Destination()
 
     @Serializable
+    data object EngineSetting : Destination()
+
+    @Serializable
+    data object AiCuratedFeed : Destination()
+
+    @Serializable
     data object AiTranslationSetting : Destination()
 
     @Serializable

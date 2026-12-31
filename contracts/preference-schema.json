@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pixall.local/contracts/preference-schema.json",
+  "title": "PixAll Preference & Taste Pack Contract",
+  "version": "1.1.0",
+  "type": "object",
+  "required": ["schema_version", "exported_at", "channels", "models", "events", "rules", "tombstones"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "exported_at": { "type": "string", "format": "date-time" },
+    "source_app": { "type": "string" },
+    "channels": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ChannelProfile" }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/PreferenceModelState" }
+    },
+    "events": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/FeedbackEvent" }
+    },
+    "rules": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/RuleItem" }
+    },
+    "tombstones": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/TombstoneItem" }
+    },
+    "sm2_states": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Sm2State" }
+    },
+    "exposure_policy": { "$ref": "#/$defs/ExposurePolicyConfig" },
+    "search_popularity_policy": { "$ref": "#/$defs/PopularSearchPolicyConfig" },
+    "download_ledger": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/DownloadLedgerEntry" }
+    },
+    "console_drivers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/ConsoleDriverEntry" }
+    }
+  },
+  "$defs": {
+    "RuleDomain": {
+      "type": "string",
+      "enum": [
+        "HOME_RECOMMEND",
+        "SEARCH",
+        "RANKING",
+        "FOLLOWING",
+        "BOOKMARK",
+        "CRAWLER_ENQUEUE",
+        "AI_FEED",
+        "NOVEL",
+        "COMMENT"
+      ]
+    },
+    "RuleListKind": {
+      "type": "string",
+      "enum": ["BLACK", "WHITE", "ONLY_WHITE"]
+    },
+    "RuleEntityType": {
+      "type": "string",
+      "enum": [
+        "CREATOR_ID",
+        "POST_ID",
+        "TAG_EXACT",
+        "TAG_REGEX",
+        "KEYWORD",
+        "SERIES_ID",
+        "AI_FLAG",
+        "RATING",
+        "ACCOUNT_ID"
+      ]
+    },
+    "UnmarkedExposurePolicy": {
+      "type": "string",
+      "enum": [
+        "IGNORE_UNRECORDED",
+        "WEAK_DISLIKE",
+        "IMPLICIT_DISLIKE",
+        "PERMANENT_HIDE"
+      ],
+      "default": "IGNORE_UNRECORDED"
+    },
+    "PopularSearchTier": {
+      "type": "string",
+      "enum": [
+        "POPULAR_PREVIEW",
+        "USERS_MILESTONE_SLICE",
+        "PREMIUM_PROXY_DIRECT"
+      ]
+    },
+    "ExposurePolicyConfig": {
+      "type": "object",
+      "required": ["unmarked_action", "exempt_actions"],
+      "properties": {
+        "unmarked_action": { "$ref": "#/$defs/UnmarkedExposurePolicy" },
+        "exempt_actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["bookmark", "like", "save", "download", "tag_add"]
+          },
+          "default": ["bookmark", "like", "save", "download", "tag_add"]
+        },
+        "domains": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RuleDomain" },
+          "default": ["HOME_RECOMMEND"]
+        }
+      }
+    },
+    "PopularSearchPolicyConfig": {
+      "type": "object",
+      "properties": {
+        "enabled_tiers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/PopularSearchTier" },
+          "default": ["POPULAR_PREVIEW", "USERS_MILESTONE_SLICE", "PREMIUM_PROXY_DIRECT"]
+        },
+        "milestone_tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["1000users入り", "5000users入り", "10000users入り"]
+        },
+        "premium_proxy_endpoint": { "type": ["string", "null"] }
+      }
+    },
+    "DownloadLedgerEntry": {
+      "type": "object",
+      "required": ["illust_id", "page_index", "attempt_token", "active_engine", "status"],
+      "properties": {
+        "illust_id": { "type": "integer", "minimum": 1 },
+        "page_index": { "type": "integer", "minimum": 0 },
+        "attempt_token": { "type": "integer", "minimum": 1 },
+        "active_engine": { "type": "string", "enum": ["pipixiv_native", "pixall_engine", "local_crawler"] },
+        "status": { "type": "string", "enum": ["pending", "running", "paused", "succeeded", "failed", "dead"] },
+        "byte_offset": { "type": "integer", "minimum": 0, "default": 0 },
+        "total_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "temp_path": { "type": ["string", "null"] },
+        "crawler_cursor": { "type": ["string", "null"] },
+        "source_url": { "type": ["string", "null"] },
+        "updated_at": { "type": "string" }
+      }
+    },
+    "ConsoleDriverEntry": {
+      "type": "object",
+      "required": ["id", "kind", "enabled"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "kind": { "type": "string", "enum": ["builtin_jobs", "swagger_docs", "ariang", "crawlab_lite", "fiftyone"] },
+        "enabled": { "type": "boolean" },
+        "base_url": { "type": ["string", "null"] },
+        "is_default": { "type": "boolean", "default": false }
+      }
+    },
+    "ChannelProfile": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "description": { "type": "string" },
+        "include_tags": { "type": "array", "items": { "type": "string" } },
+        "exclude_tags": { "type": "array", "items": { "type": "string" } },
+        "explore_ratio_fit": { "type": "number", "minimum": 0, "maximum": 1 },
+        "explore_ratio_adjacent": { "type": "number", "minimum": 0, "maximum": 1 },
+        "explore_ratio_fresh": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sm2_interval_days": { "type": "number", "minimum": 0.1 },
+        "is_default": { "type": "boolean" }
+      }
+    },
+    "FeedbackEvent": {
+      "type": "object",
+      "required": ["event_id", "channel_id", "post_id", "action", "timestamp"],
+      "properties": {
+        "event_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "channel_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "post_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "page": { "type": "integer", "minimum": 0 },
+        "action": {
+          "type": "string",
+          "enum": [
+            "like",
+            "save",
+            "skip",
+            "dislike",
+            "weak_dislike",
+            "implicit_dislike",
+            "permanent_hide",
+            "tombstone",
+            "tag_add",
+            "tag_remove",
+            "block_creator",
+            "block_tag",
+            "dwell",
+            "zoom",
+            "page_flip",
+            "pair_prefer",
+            "undo"
+          ]
+        },
+        "domain": { "$ref": "#/$defs/RuleDomain" },
+        "weight": { "type": "number" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "creator_id": { "type": "string" },
+        "loser_post_id": { "type": "string" },
+        "loser_tags": { "type": "array", "items": { "type": "string" } },
+        "target_event_id": { "type": "string" },
+        "note": { "type": "string" },
+        "undone": { "type": "boolean" },
+        "timestamp": { "type": "string" }
+      }
+    },
+    "PreferenceModelState": {
+      "type": "object",
+      "required": ["channel_id", "bias", "tag_weights", "creator_weights", "l2_reg", "trained_samples"],
+      "properties": {
+        "channel_id": { "type": "string" },
+        "model_kind": { "type": "string", "enum": ["logistic_l2", "ridge", "bradley_terry", "hybrid"] },
+        "bias": { "type": "number" },
+        "tag_weights": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "creator_weights": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "embedding_weights": {
+          "type": "array",
+          "items": { "type": "number" }
+        },
+        "l2_reg": { "type": "number", "minimum": 0 },
+        "trained_samples": { "type": "integer", "minimum": 0 },
+        "updated_at": { "type": "string" }
+      }
+    },
+    "RuleItem": {
+      "type": "object",
+      "required": ["mode", "rule_type", "rule_value"],
+      "properties": {
+        "domain": { "$ref": "#/$defs/RuleDomain" },
+        "list_kind": { "$ref": "#/$defs/RuleListKind" },
+        "entity_type": { "$ref": "#/$defs/RuleEntityType" },
+        "priority": {
+          "type": "string",
+          "enum": ["domain_white", "domain_black", "global_default"]
+        },
+        "mode": { "type": "string", "enum": ["black", "white"] },
+        "rule_type": { "type": "string", "enum": ["tag", "creator", "keyword"] },
+        "rule_value": { "type": "string" },
+        "scope": { "type": "string", "enum": ["global", "account", "target", "creator"] },
+        "scope_ref": { "type": ["string", "null"] }
+      }
+    },
+    "TombstoneItem": {
+      "type": "object",
+      "required": ["post_id"],
+      "properties": {
+        "post_id": { "type": "string" },
+        "platform": { "type": "string" },
+        "reason": { "type": "string" },
+        "created_at": { "type": "string" }
+      }
+    },
+    "Sm2State": {
+      "type": "object",
+      "required": ["post_id", "channel_id", "ease", "interval_days", "reps", "next_review_at"],
+      "properties": {
+        "post_id": { "type": "string" },
+        "channel_id": { "type": "string" },
+        "ease": { "type": "number" },
+        "interval_days": { "type": "number" },
+        "reps": { "type": "integer" },
+        "next_review_at": { "type": "string" }
+      }
+    }
+  }
+}

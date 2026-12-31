@@ -1,8 +1,8 @@
-# PiPixiv × PixAll 产品开发与双端协同路线图
+# PiPixiv × PixAll 产品开发与双端协同路线图（已作废）
 
-- **Status**: Proposed
+- **Status**: Superseded（2026-12-31：已收敛至唯一权威规格 [architecture-and-learning-spec.md](architecture-and-learning-spec.md)，旧 `store` 轨、`edition` 编译开关与 `npm @<scope>` 遗留确认项正式废除）
 - **Date**: 2026-12-30
-- **Scope**: 跨端 KMP 应用（`pure` / `plus` / `store`）、`engine/` 无头引擎（`serve` / `cli` / `monitor`）、`worker-gpu` 可选推理节点。
+- **Scope**: 历史草案，仅作档案留存。
 
 ## 1. 核心定位与「手机 ↔ 电脑」双端分工
 

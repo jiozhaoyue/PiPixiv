@@ -183,6 +183,8 @@ val Destination.paneSpec: PaneSpec
         Destination.HistorySetting,
         Destination.PrivacySetting,
         Destination.FileNameFormat,
+        Destination.EngineSetting,
+        Destination.AiCuratedFeed,
         Destination.AiTranslationSetting,
         Destination.AiTranslationData,
         Destination.NovelReaderSetting,

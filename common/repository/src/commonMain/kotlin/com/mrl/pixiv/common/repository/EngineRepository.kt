@@ -3,27 +3,51 @@ package com.mrl.pixiv.common.repository
 import com.mrl.pixiv.common.data.engine.EngineAccountOut
 import com.mrl.pixiv.common.data.engine.EngineDeleteResp
 import com.mrl.pixiv.common.data.engine.EngineErrorResp
+import com.mrl.pixiv.common.data.engine.EngineEventOut
+import com.mrl.pixiv.common.data.engine.EngineFeedResp
+import com.mrl.pixiv.common.data.engine.EngineFeedbackBatchReq
+import com.mrl.pixiv.common.data.engine.EngineFeedbackBatchResp
 import com.mrl.pixiv.common.data.engine.EngineJobCreateReq
 import com.mrl.pixiv.common.data.engine.EngineJobCreateResp
 import com.mrl.pixiv.common.data.engine.EngineJobDetailOut
 import com.mrl.pixiv.common.data.engine.EngineJobOut
+import com.mrl.pixiv.common.data.engine.EngineJobPardonOut
 import com.mrl.pixiv.common.data.engine.EngineJobRetryOut
 import com.mrl.pixiv.common.data.engine.EngineJobStatusOut
 import com.mrl.pixiv.common.data.engine.EngineLibraryListResp
+import com.mrl.pixiv.common.data.engine.EngineLibraryStatsResp
+import com.mrl.pixiv.common.data.engine.EnginePreferenceStatusResp
 import com.mrl.pixiv.common.data.engine.EngineRuleCreateReq
 import com.mrl.pixiv.common.data.engine.EngineRuleOut
+import com.mrl.pixiv.common.data.engine.EngineRulesReevaluateOut
 import com.mrl.pixiv.common.data.engine.EngineStatusResp
+import com.mrl.pixiv.common.data.engine.EngineTombstoneReq
+import com.mrl.pixiv.common.data.engine.EngineTombstoneResp
+import com.mrl.pixiv.common.data.engine.EngineTrainReq
+import com.mrl.pixiv.common.data.engine.EngineTrainResp
+import com.mrl.pixiv.common.data.engine.EngineUpgradeReq
+import com.mrl.pixiv.common.data.engine.EngineUpgradeResp
+import com.mrl.pixiv.common.data.engine.EngineVisionStatusResp
+import com.mrl.pixiv.common.data.preference.FeedbackEvent
+import com.mrl.pixiv.common.data.preference.PreferenceChannel
 import com.mrl.pixiv.common.data.setting.EngineSettings
 import com.mrl.pixiv.common.datasource.remote.EngineApi
 import com.mrl.pixiv.common.datasource.remote.createEngineApi
 import com.mrl.pixiv.common.network.httpEngineFactory
+import com.mrl.pixiv.common.repository.preference.LocalPreferenceEngine
 import de.jensklingenberg.ktorfit.Ktorfit
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.statement.bodyAsText
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -79,7 +103,7 @@ class EngineRepository(
         sourceParams: JsonObject = JsonObject(emptyMap()),
         sourcePlatform: String = "pixiv",
         accountId: String? = null,
-        jobType: String = "download",
+        jobType: String = "discover",
     ): EngineJobCreateResp = withApi { api, auth ->
         api.createJob(
             body = EngineJobCreateReq(
@@ -109,6 +133,10 @@ class EngineRepository(
         api.retryJob(jobId = jobId, authorization = auth)
     }
 
+    suspend fun pardonJob(jobId: String): EngineJobPardonOut = withApi { api, auth ->
+        api.pardonJob(jobId = jobId, authorization = auth)
+    }
+
     suspend fun listRules(
         mode: String? = null,
         scope: String? = null,
@@ -123,7 +151,7 @@ class EngineRepository(
     suspend fun createMuteRule(
         ruleType: String,
         ruleValue: String,
-        mode: String = "deny",
+        mode: String = "black",
         scope: String = "global",
         scopeRef: String? = null,
     ): EngineRuleOut = withApi { api, auth ->
@@ -143,6 +171,10 @@ class EngineRepository(
         api.deleteRule(ruleId = ruleId, authorization = auth)
     }
 
+    suspend fun reevaluateRules(): EngineRulesReevaluateOut = withApi { api, auth ->
+        api.reevaluateRules(authorization = auth)
+    }
+
     suspend fun listLibrary(
         cloudStatus: String? = null,
         fileStatus: String? = null,
@@ -156,6 +188,105 @@ class EngineRepository(
             offset?.let { put("offset", it.toString()) }
         }
         api.listLibrary(query = query, authorization = auth)
+    }
+
+    suspend fun getLibraryStats(): EngineLibraryStatsResp = withApi { api, auth ->
+        api.getLibraryStats(authorization = auth)
+    }
+
+    suspend fun setTombstone(
+        postIds: List<String>,
+        tombstone: Boolean = true,
+        reason: String = "soft_delete",
+    ): EngineTombstoneResp = withApi { api, auth ->
+        api.setTombstone(
+            body = EngineTombstoneReq(postIds = postIds, tombstone = tombstone, reason = reason),
+            authorization = auth,
+        )
+    }
+
+    suspend fun upgradeLibrary(postIds: List<String>): EngineUpgradeResp = withApi { api, auth ->
+        api.upgradeLibrary(body = EngineUpgradeReq(postIds = postIds), authorization = auth)
+    }
+
+    suspend fun listChannels(): List<PreferenceChannel> = withApi { api, auth ->
+        api.listChannels(authorization = auth)
+    }
+
+    suspend fun upsertChannel(channel: PreferenceChannel): PreferenceChannel = withApi { api, auth ->
+        api.upsertChannel(body = channel, authorization = auth)
+    }
+
+    suspend fun submitFeedback(events: List<FeedbackEvent>): EngineFeedbackBatchResp = withApi { api, auth ->
+        api.submitFeedbackBatch(body = EngineFeedbackBatchReq(events = events), authorization = auth)
+    }
+
+    /** 将本地离线 `sync_outbox` 中的反馈事件幂等补推至 `pixall-engine`。 */
+    suspend fun flushOutbox(localEngine: LocalPreferenceEngine): EngineFeedbackBatchResp {
+        val pending = localEngine.pendingOutboxEvents()
+        if (pending.isEmpty()) return EngineFeedbackBatchResp(accepted = 0, duplicates = 0, totalEvents = 0)
+        val resp = submitFeedback(pending)
+        localEngine.markOutboxSynced(pending.map(FeedbackEvent::eventId))
+        return resp
+    }
+
+    suspend fun getCuratedFeed(
+        channelId: String = "default",
+        mode: String = "balanced",
+        limit: Int = 30,
+    ): EngineFeedResp = withApi { api, auth ->
+        api.getCuratedFeed(
+            query = mapOf(
+                "channel_id" to channelId,
+                "mode" to mode,
+                "limit" to limit.toString(),
+            ),
+            authorization = auth,
+        )
+    }
+
+    suspend fun getPreferenceStatus(): EnginePreferenceStatusResp = withApi { api, auth ->
+        api.getPreferenceStatus(authorization = auth)
+    }
+
+    suspend fun trainPreference(
+        channelId: String = "default",
+        l2Reg: Double = 1.0,
+        epochs: Int = 80,
+    ): EngineTrainResp = withApi { api, auth ->
+        api.trainPreference(
+            body = EngineTrainReq(channelId = channelId, l2Reg = l2Reg, epochs = epochs),
+            authorization = auth,
+        )
+    }
+
+    suspend fun getVisionStatus(): EngineVisionStatusResp = withApi { api, auth ->
+        api.getVisionStatus(authorization = auth)
+    }
+
+    /** 返回引擎原生 FastAPI 交互式 Swagger UI 地址（局域网直连，零自写前端）。 */
+    fun swaggerDocsUrl(): String = "${settingsProvider().normalizedBaseUrl()}/docs"
+
+    /** 订阅引擎 `/api/v1/ws/events` 实时事件流（忽略心跳 `ping` 帧）。 */
+    fun observeEvents(): Flow<EngineEventOut> = flow {
+        val settings = settingsProvider()
+        val baseUrl = settings.normalizedBaseUrl()
+        val wsBase = when {
+            baseUrl.startsWith("https://") -> "wss://${baseUrl.removePrefix("https://")}"
+            baseUrl.startsWith("http://") -> "ws://${baseUrl.removePrefix("http://")}"
+            else -> throw IllegalArgumentException("Engine baseUrl must start with http:// or https://")
+        }
+        val tokenQuery = settings.bearerToken.trim().takeIf { it.isNotEmpty() }?.let { "?token=$it" }.orEmpty()
+        httpClient.webSocket(urlString = "$wsBase/api/v1/ws/events$tokenQuery") {
+            for (frame in incoming) {
+                if (frame is Frame.Text) {
+                    val text = frame.readText()
+                    if (text.contains("\"ping\"")) continue
+                    val parsed = runCatching { EngineJson.decodeFromString<EngineEventOut>(text) }.getOrNull()
+                    if (parsed != null) emit(parsed)
+                }
+            }
+        }
     }
 
     private suspend fun <T> withApi(block: suspend (EngineApi, String?) -> T): T {
@@ -192,6 +323,7 @@ class EngineRepository(
 
         fun defaultEngineHttpClient(): HttpClient = HttpClient(httpEngineFactory) {
             expectSuccess = true
+            install(WebSockets)
             install(ContentNegotiation) {
                 json(EngineJson)
             }

@@ -348,4 +348,38 @@ class InitializationJvmTest {
             Files.deleteIfExists(tempFile)
         }
     }
+
+    @Test
+    fun resolvesPortableMMKVRootWithEnvAndMarkerPriority() {
+        assertEquals(
+            "/custom/data/mmkv",
+            resolveDesktopMMKVRootDir(
+                envOverride = "/custom",
+                appImagePath = "/portable/PiPixiv.AppImage",
+                appPath = null,
+                fallbackDir = "/sys/mmkv",
+                markerExists = { it == "/portable" },
+            ),
+        )
+        assertEquals(
+            "/portable/data/mmkv",
+            resolveDesktopMMKVRootDir(
+                envOverride = null,
+                appImagePath = null,
+                appPath = "/portable/app/PiPixiv/bin/PiPixiv",
+                fallbackDir = "/sys/mmkv",
+                markerExists = { it == "/portable" },
+            ),
+        )
+        assertEquals(
+            "/sys/mmkv",
+            resolveDesktopMMKVRootDir(
+                envOverride = null,
+                appImagePath = null,
+                appPath = "/opt/PiPixiv/bin/PiPixiv",
+                fallbackDir = "/sys/mmkv",
+                markerExists = { false },
+            ),
+        )
+    }
 }

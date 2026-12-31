@@ -1,4 +1,0 @@
-===== META =====
-{"archived":false,"description":"无需魔法，直连 GitHub、Pixiv、Telegram、Discord、GreasyFork 和 YouTube 等常用网站 | 一个通过 Nginx 反向代理等实现绕过 SNI 阻断的工具","full_name":"racpast/SNIBypassGUI","homepage":"https://snib.racpast.com","language":"C++","license":"NOASSERTION","pushed_at":"2026-11-01T12:44:18Z","stars":723,"topics":["bypass","discord","docker","ehentai","facebook","fandom","gelbooru","gfw","google","greasyfork","instagram","konachan","pinterest","pixiv","reddit","sni","steamcommunity","telegram","tool","wikipedia"]}
-
-===== README (first 9000 chars) =====

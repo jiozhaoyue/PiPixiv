@@ -57,12 +57,13 @@ class EngineModelsTest {
         assertEquals(4, status.eventsRecent)
 
         val jobReq = EngineJobCreateReq(
-            sourceType = "user",
+            sourceType = "specific_artist",
             sourceParams = buildJsonObject { put("user_id", "12345") },
         )
         val encoded = json.encodeToString(jobReq)
         assertTrue(encoded.contains("\"source_platform\":\"pixiv\""))
-        assertTrue(encoded.contains("\"source_type\":\"user\""))
+        assertTrue(encoded.contains("\"source_type\":\"specific_artist\""))
+        assertTrue(encoded.contains("\"job_type\":\"discover\""))
 
         val libraryPayload = """
             {

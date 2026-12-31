@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "pixall-engine",
+  "version": "0.1.0",
+  "kind": "crawler",
+  "license": "GPL-3.0-or-later",
+  "description": "Headless visual media crawler, reservoir, dedup, tombstone, vector store & open export hub.",
+  "platforms": ["linux-x86_64", "windows-x86_64", "android-api36", "web-wasmjs"],
+  "entrypoints": {
+    "cli": "pixall",
+    "serve": "pixall serve --lan --port 4001",
+    "swagger_docs": "/docs"
+  },
+  "optional_consoles": [
+    { "id": "builtin_jobs", "role": "default", "license": "GPL-3.0-or-later" },
+    { "id": "swagger_docs", "role": "api_docs", "path": "/docs" },
+    { "id": "ariang", "role": "download_queue_ui", "upstream": "mayswind/AriaNg", "license": "MIT" },
+    { "id": "crawlab_lite", "role": "scheduler_ui", "upstream": "crawlab-team/crawlab", "license": "BSD-3-Clause" },
+    { "id": "fiftyone", "role": "vision_dataset_ui", "upstream": "Voxel51/fiftyone", "license": "Apache-2.0" }
+  ],
+  "contracts": {
+    "openapi": "contracts/openapi.json",
+    "preference_schema": "contracts/preference-schema.json"
+  },
+  "compatibility": {
+    "python": ">=3.11",
+    "preference_schema_version": 1,
+    "media_scope": ["illust", "manga", "ugoira"],
+    "rule_domains_backup_only": ["NOVEL", "COMMENT"],
+    "wasm_proxy_required": true
+  }
+}

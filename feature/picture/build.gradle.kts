@@ -35,6 +35,7 @@ kotlin {
             implementation(libs.filekit.dialogs.compose)
             implementation(libs.html.converter)
             implementation(libs.compose.navigationevent.compose)
+            implementation(libs.kotlinx.serialization.json)
         }
         androidMain.dependencies {
             // Navigation3

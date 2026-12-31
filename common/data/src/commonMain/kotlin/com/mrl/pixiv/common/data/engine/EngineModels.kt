@@ -47,7 +47,7 @@ data class EngineJobCreateReq(
     @SerialName("account_id")
     val accountId: String? = null,
     @SerialName("job_type")
-    val jobType: String = "download",
+    val jobType: String = "discover",
 )
 
 @Serializable
@@ -102,8 +102,14 @@ data class EngineJobRetryOut(
 )
 
 @Serializable
+data class EngineJobPardonOut(
+    val id: String,
+    val pardoned: Int,
+)
+
+@Serializable
 data class EngineRuleCreateReq(
-    val mode: String = "deny",
+    val mode: String = "black",
     @SerialName("rule_type")
     val ruleType: String,
     @SerialName("rule_value")
@@ -111,6 +117,13 @@ data class EngineRuleCreateReq(
     val scope: String = "global",
     @SerialName("scope_ref")
     val scopeRef: String? = null,
+)
+
+@Serializable
+data class EngineRulesReevaluateOut(
+    @SerialName("vetoed_post_ids")
+    val vetoedPostIds: List<String> = emptyList(),
+    val count: Int = 0,
 )
 
 @Serializable
@@ -181,4 +194,157 @@ data class EngineLibraryListResp(
     val total: Int = 0,
     val offset: Int = 0,
     val limit: Int = 50,
+)
+
+@Serializable
+data class EngineLibraryStatsResp(
+    @SerialName("posts_total")
+    val postsTotal: Int = 0,
+    @SerialName("reservoir_total")
+    val reservoirTotal: Int = 0,
+    @SerialName("upgraded_total")
+    val upgradedTotal: Int = 0,
+    @SerialName("cloud_deleted_total")
+    val cloudDeletedTotal: Int = 0,
+    @SerialName("tombstoned_total")
+    val tombstonedTotal: Int = 0,
+    @SerialName("files_by_status")
+    val filesByStatus: Map<String, Int> = emptyMap(),
+    @SerialName("feedback_total")
+    val feedbackTotal: Int = 0,
+    @SerialName("channels_total")
+    val channelsTotal: Int = 0,
+)
+
+@Serializable
+data class EngineTombstoneReq(
+    @SerialName("post_ids")
+    val postIds: List<String>,
+    val tombstone: Boolean = true,
+    val reason: String = "soft_delete",
+)
+
+@Serializable
+data class EngineTombstoneResp(
+    val updated: Int = 0,
+    val tombstone: Boolean = true,
+)
+
+@Serializable
+data class EngineUpgradeReq(
+    @SerialName("post_ids")
+    val postIds: List<String>,
+)
+
+@Serializable
+data class EngineUpgradeResp(
+    val upgraded: Int = 0,
+)
+
+@Serializable
+data class EngineFeedbackBatchReq(
+    val events: List<com.mrl.pixiv.common.data.preference.FeedbackEvent>,
+)
+
+@Serializable
+data class EngineFeedbackBatchResp(
+    val accepted: Int = 0,
+    val duplicates: Int = 0,
+    @SerialName("total_events")
+    val totalEvents: Int = 0,
+)
+
+@Serializable
+data class EngineFeedReasonDto(
+    val kind: String = "tag",
+    val key: String = "",
+    val delta: Double = 0.0,
+)
+
+@Serializable
+data class EngineFeedItemDto(
+    val platform: String = "pixiv",
+    @SerialName("post_id")
+    val postId: String,
+    @SerialName("creator_id")
+    val creatorId: String = "",
+    @SerialName("creator_name")
+    val creatorName: String = "",
+    val title: String = "",
+    @SerialName("post_type")
+    val postType: String = "illust",
+    @SerialName("thumb_url")
+    val thumbUrl: String = "",
+    val tags: List<String> = emptyList(),
+    @SerialName("pool_stage")
+    val poolStage: String = "reservoir",
+    @SerialName("bookmark_count")
+    val bookmarkCount: Int = 0,
+    @SerialName("is_r18")
+    val isR18: Boolean = false,
+    @SerialName("is_ai")
+    val isAi: Boolean = false,
+    val score: Double = 50.0,
+    val bucket: String = "fresh",
+    val reasons: List<EngineFeedReasonDto> = emptyList(),
+)
+
+@Serializable
+data class EngineFeedResp(
+    @SerialName("channel_id")
+    val channelId: String = "default",
+    val mode: String = "balanced",
+    val items: List<EngineFeedItemDto> = emptyList(),
+)
+
+@Serializable
+data class EngineTrainReq(
+    @SerialName("channel_id")
+    val channelId: String = "default",
+    @SerialName("l2_reg")
+    val l2Reg: Double = 1.0,
+    val epochs: Int = 80,
+)
+
+@Serializable
+data class EngineTrainResp(
+    @SerialName("channel_id")
+    val channelId: String = "default",
+    @SerialName("model_kind")
+    val modelKind: String = "hybrid",
+    val bias: Double = 0.0,
+    @SerialName("tag_weights")
+    val tagWeights: Map<String, Double> = emptyMap(),
+    @SerialName("creator_weights")
+    val creatorWeights: Map<String, Double> = emptyMap(),
+    @SerialName("trained_samples")
+    val trainedSamples: Int = 0,
+    @SerialName("backend_used")
+    val backendUsed: String = "builtin_l1",
+    @SerialName("updated_at")
+    val updatedAt: String = "",
+)
+
+@Serializable
+data class EnginePreferenceStatusResp(
+    val enabled: Boolean = true,
+    val module: String = "preference",
+    val mode: String = "builtin_l1",
+    @SerialName("vector_backends")
+    val vectorBackends: Map<String, Boolean> = emptyMap(),
+    @SerialName("trained_channels")
+    val trainedChannels: List<String> = emptyList(),
+)
+
+@Serializable
+data class EngineVisionStatusResp(
+    @SerialName("local_package_installed")
+    val localPackageInstalled: Boolean = false,
+    @SerialName("onnxruntime_installed")
+    val onnxruntimeInstalled: Boolean = false,
+    @SerialName("remote_endpoint")
+    val remoteEndpoint: String = "",
+    val mode: String = "builtin_l1",
+    @SerialName("vector_backends")
+    val vectorBackends: Map<String, Boolean> = emptyMap(),
 )

@@ -1,5 +1,7 @@
 # PiPixiv × PixAll 非业务稳定性补全与验收台账
 
+> **拆仓注记（2026-12-31）**：本台账记录的历史 `engine/` 目录及 `engine-ci.yml` / `engine-release.yml` 已迁出至独立仓 `jiozhaoyue/pixall-engine` 并从本仓移除；最新权威架构见 [docs/rfcs/architecture-and-learning-spec.md](rfcs/architecture-and-learning-spec.md)。
+
 - **状态**：IN_PROGRESS
 - **目标**：在推进业务功能开发之前，补全并验证所有非业务底座（CI/CD 流水线、发布可靠性、安全门禁、依赖与仓库治理、脚本健壮性、跨平台规范），确保全链路稳定可复现。
 - **基线提交**：`4620b6eb` → 第一批加固 `c07ed0a1` → 第二批纯格式化与基础设施 `690028d1` → PR `#11` 合并 `dc5c9c5f`（`master`，与 `origin/master` 同步）

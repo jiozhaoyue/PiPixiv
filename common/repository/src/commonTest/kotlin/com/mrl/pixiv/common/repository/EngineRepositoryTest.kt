@@ -56,21 +56,31 @@ class EngineRepositoryTest {
                     assertEquals(HttpMethod.Post, request.method)
                     val bodyText = (request.body as TextContent).text
                     assertTrue(bodyText.contains("\"source_platform\":\"pixiv\""))
-                    assertTrue(bodyText.contains("\"source_type\":\"user\""))
+                    assertTrue(bodyText.contains("\"source_type\":\"specific_artist\""))
+                    assertTrue(bodyText.contains("\"job_type\":\"discover\""))
                     assertTrue(bodyText.contains("\"user_id\":\"10086\""))
-                    respond("""{"id":"job-1","status":"queued","found":10,"queued":8,"vetoed":2}""", headers = jsonHeaders)
+                    respond("""{"id":"job-1","status":"pending","found":10,"queued":8,"vetoed":2}""", headers = jsonHeaders)
+                }
+                "/api/v1/jobs/job-1/pardon" -> {
+                    assertEquals(HttpMethod.Post, request.method)
+                    respond("""{"id":"job-1","pardoned":3}""", headers = jsonHeaders)
                 }
                 "/api/v1/rules" -> {
                     if (request.method == HttpMethod.Post) {
                         val bodyText = (request.body as TextContent).text
+                        assertTrue(bodyText.contains("\"mode\":\"black\""))
                         assertTrue(bodyText.contains("\"rule_type\":\"creator\""))
                         assertTrue(bodyText.contains("\"rule_value\":\"42\""))
-                        respond("""{"id":"rule-1","mode":"deny","rule_type":"creator","rule_value":"42","scope":"global","scope_ref":null}""", headers = jsonHeaders)
+                        respond("""{"id":"rule-1","mode":"black","rule_type":"creator","rule_value":"42","scope":"global","scope_ref":null}""", headers = jsonHeaders)
                     } else {
-                        assertEquals("deny", request.url.parameters["mode"])
+                        assertEquals("black", request.url.parameters["mode"])
                         assertNull(request.url.parameters["scope"])
-                        respond("""[{"id":"rule-1","mode":"deny","rule_type":"creator","rule_value":"42","scope":"global","scope_ref":null}]""", headers = jsonHeaders)
+                        respond("""[{"id":"rule-1","mode":"black","rule_type":"creator","rule_value":"42","scope":"global","scope_ref":null}]""", headers = jsonHeaders)
                     }
+                }
+                "/api/v1/rules/reevaluate" -> {
+                    assertEquals(HttpMethod.Post, request.method)
+                    respond("""{"vetoed_post_ids":["999"],"count":1}""", headers = jsonHeaders)
                 }
                 "/api/v1/rules/rule-1" -> {
                     assertEquals(HttpMethod.Delete, request.method)
@@ -91,15 +101,17 @@ class EngineRepositoryTest {
         )
 
         val job = repo.createDownloadJob(
-            sourceType = "user",
+            sourceType = "specific_artist",
             sourceParams = buildJsonObject { put("user_id", "10086") },
         )
         assertEquals("job-1", job.id)
         assertEquals(8, job.queued)
+        assertEquals(3, repo.pardonJob("job-1").pardoned)
 
         val rule = repo.createMuteRule(ruleType = "creator", ruleValue = "42")
         assertEquals("rule-1", rule.id)
-        assertEquals(1, repo.listRules(mode = "deny").size)
+        assertEquals(1, repo.listRules(mode = "black").size)
+        assertEquals(1, repo.reevaluateRules().count)
         assertTrue(repo.deleteRule("rule-1").deleted)
 
         val lib = repo.listLibrary(cloudStatus = "active", limit = 20)

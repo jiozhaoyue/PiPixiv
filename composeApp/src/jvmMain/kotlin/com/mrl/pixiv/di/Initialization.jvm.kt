@@ -6,6 +6,7 @@ import com.ctrip.flight.mmkv.initialize
 import com.mrl.pixiv.common.analytics.captureDesktopFatalException
 import com.mrl.pixiv.common.analytics.flushDesktopAnalytics
 import com.mrl.pixiv.common.logs.AppLogStore
+import com.mrl.pixiv.common.portable.PortablePaths
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.absolutePath
 import io.github.vinceglb.filekit.div
@@ -18,9 +19,47 @@ import kotlin.system.exitProcess
 private const val MMKV_FATAL_MECHANISM_TYPE = "MMKVInitFatalError"
 private const val MMKV_ANALYTICS_FLUSH_TIMEOUT_MILLIS = 2_000L
 
+/**
+ * 解析桌面端 MMKV 存储根目录：优先遵循 `PIPIXIV_DATA_DIR`，其次探测 `APPIMAGE` 同级或程序目录祖先（最多 4 层）是否存在 `portable.marker`，
+ * 命中便携标记时写入 `<root>/data/mmkv`，否则回退系统标准目录。
+ */
+internal fun resolveDesktopMMKVRootDir(
+    envOverride: String? = System.getenv(PortablePaths.ENV_DATA_DIR),
+    appImagePath: String? = System.getenv("APPIMAGE"),
+    appPath: String? = System.getProperty("jpackage.app-path"),
+    fallbackDir: String = (FileKit.filesDir / "mmkv").absolutePath(),
+    markerExists: (dirPath: String) -> Boolean = { dir ->
+        Files.isRegularFile(Path.of(dir, PortablePaths.MARKER_FILENAME))
+    },
+): String {
+    val startDir = when {
+        !appImagePath.isNullOrBlank() -> Path.of(appImagePath).toAbsolutePath().parent
+        !appPath.isNullOrBlank() -> Path.of(appPath).toAbsolutePath().parent
+        else -> null
+    }
+    val candidatePortableDir = startDir?.let { start ->
+        generateSequence(start) { it.parent }
+            .take(5)
+            .map { it.toString() }
+            .firstOrNull { markerExists(it) }
+    }
+    val normalizedFallback = fallbackDir.replace('\\', '/').trimEnd('/').ifEmpty { "/" }
+    val resolvedRoot = PortablePaths.resolveRoot(
+        envOverride = envOverride,
+        appDir = candidatePortableDir,
+        fallbackDir = fallbackDir,
+        markerExists = markerExists,
+    )
+    return if (resolvedRoot == normalizedFallback) {
+        fallbackDir
+    } else {
+        PortablePaths.childDir(resolvedRoot, "${PortablePaths.DATA_SUBDIR}/mmkv")
+    }
+}
+
 /** 桌面端 MMKV 初始化阶段可替换的运行时依赖集合，便于单元测试隔离外部副作用。 */
 internal data class DesktopMMKVStartupRuntime(
-    val rootDirProvider: () -> String = { (FileKit.filesDir / "mmkv").absolutePath() },
+    val rootDirProvider: () -> String = ::resolveDesktopMMKVRootDir,
     val libraryPathResolver: () -> Path = ::resolveMMKVNativeLibraryPath,
     val initializeNative: (rootDir: String, loader: MMKVCLibLoader, logLevel: MMKVLogLevel) -> Unit = ::initialize,
     val probeLoadFailure: (libraryPath: Path, error: Throwable) -> NativeLibraryLoadDiagnostic? =

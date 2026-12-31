@@ -6,13 +6,11 @@ on:
     paths:
       - '.github/**'
       - 'scripts/**'
-      - 'engine/scripts/**'
       - '.gitleaks.toml'
   pull_request:
     paths:
       - '.github/**'
       - 'scripts/**'
-      - 'engine/scripts/**'
       - '.gitleaks.toml'
   workflow_dispatch:
 
@@ -67,5 +65,5 @@ jobs:
       - name: Syntax check and test repository Python scripts
         run: |
           set -euo pipefail
-          python3 -B -m py_compile scripts/*.py engine/scripts/*.py .github/scripts/*.py
+          python3 -B -m py_compile scripts/*.py .github/scripts/*.py
           python3 -B -m unittest discover -s scripts -p "test_*.py" -v

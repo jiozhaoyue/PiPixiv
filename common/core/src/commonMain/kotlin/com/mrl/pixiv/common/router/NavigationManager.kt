@@ -371,6 +371,14 @@ class NavigationManager(
         navigate(destination = Destination.FileNameFormat)
     }
 
+    fun navigateToEngineSettingScreen() {
+        navigate(destination = Destination.EngineSetting)
+    }
+
+    fun navigateToAiCuratedFeedScreen() {
+        navigate(destination = Destination.AiCuratedFeed)
+    }
+
     fun navigateToAiTranslationSettingScreen() {
         navigate(destination = Destination.AiTranslationSetting)
     }
