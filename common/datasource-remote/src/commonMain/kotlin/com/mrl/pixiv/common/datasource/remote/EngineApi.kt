@@ -2,6 +2,8 @@ package com.mrl.pixiv.common.datasource.remote
 
 import com.mrl.pixiv.common.data.engine.EngineAccountOut
 import com.mrl.pixiv.common.data.engine.EngineDeleteResp
+import com.mrl.pixiv.common.data.engine.EngineExposureRecordReq
+import com.mrl.pixiv.common.data.engine.EngineExposureRecordResp
 import com.mrl.pixiv.common.data.engine.EngineFeedResp
 import com.mrl.pixiv.common.data.engine.EngineFeedbackBatchReq
 import com.mrl.pixiv.common.data.engine.EngineFeedbackBatchResp
@@ -12,10 +14,14 @@ import com.mrl.pixiv.common.data.engine.EngineJobOut
 import com.mrl.pixiv.common.data.engine.EngineJobPardonOut
 import com.mrl.pixiv.common.data.engine.EngineJobRetryOut
 import com.mrl.pixiv.common.data.engine.EngineJobStatusOut
+import com.mrl.pixiv.common.data.engine.EngineLedgerHandoffReq
 import com.mrl.pixiv.common.data.engine.EngineLibraryListResp
 import com.mrl.pixiv.common.data.engine.EngineLibraryStatsResp
+import com.mrl.pixiv.common.data.engine.EnginePopularityPlanReq
 import com.mrl.pixiv.common.data.engine.EnginePreferenceStatusResp
 import com.mrl.pixiv.common.data.engine.EngineRuleCreateReq
+import com.mrl.pixiv.common.data.engine.EngineRuleEvalReq
+import com.mrl.pixiv.common.data.engine.EngineRuleEvalResp
 import com.mrl.pixiv.common.data.engine.EngineRuleOut
 import com.mrl.pixiv.common.data.engine.EngineRulesReevaluateOut
 import com.mrl.pixiv.common.data.engine.EngineStatusResp
@@ -26,6 +32,11 @@ import com.mrl.pixiv.common.data.engine.EngineTrainResp
 import com.mrl.pixiv.common.data.engine.EngineUpgradeReq
 import com.mrl.pixiv.common.data.engine.EngineUpgradeResp
 import com.mrl.pixiv.common.data.engine.EngineVisionStatusResp
+import com.mrl.pixiv.common.data.preference.ConsoleDriverEntry
+import com.mrl.pixiv.common.data.preference.DownloadLedgerEntry
+import com.mrl.pixiv.common.data.preference.ExposurePolicyConfig
+import com.mrl.pixiv.common.data.preference.PopularSearchPlan
+import com.mrl.pixiv.common.data.preference.PopularSearchPolicyConfig
 import com.mrl.pixiv.common.data.preference.PreferenceChannel
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
@@ -33,6 +44,7 @@ import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.Header
 import de.jensklingenberg.ktorfit.http.Headers
 import de.jensklingenberg.ktorfit.http.POST
+import de.jensklingenberg.ktorfit.http.PUT
 import de.jensklingenberg.ktorfit.http.Path
 import de.jensklingenberg.ktorfit.http.QueryMap
 
@@ -191,4 +203,76 @@ interface EngineApi {
     suspend fun getVisionStatus(
         @Header("Authorization") authorization: String? = null,
     ): EngineVisionStatusResp
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/rules/evaluate")
+    suspend fun evaluateRules(
+        @Body body: EngineRuleEvalReq,
+        @Header("Authorization") authorization: String? = null,
+    ): EngineRuleEvalResp
+
+    @GET("api/v1/exposure/policy")
+    suspend fun getExposurePolicy(
+        @Header("Authorization") authorization: String? = null,
+    ): ExposurePolicyConfig
+
+    @Headers("Content-Type: application/json")
+    @PUT("api/v1/exposure/policy")
+    suspend fun putExposurePolicy(
+        @Body body: ExposurePolicyConfig,
+        @Header("Authorization") authorization: String? = null,
+    ): ExposurePolicyConfig
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/exposure/record")
+    suspend fun recordExposure(
+        @Body body: EngineExposureRecordReq,
+        @Header("Authorization") authorization: String? = null,
+    ): EngineExposureRecordResp
+
+    @GET("api/v1/search/popularity-policy")
+    suspend fun getPopularityPolicy(
+        @Header("Authorization") authorization: String? = null,
+    ): PopularSearchPolicyConfig
+
+    @Headers("Content-Type: application/json")
+    @PUT("api/v1/search/popularity-policy")
+    suspend fun putPopularityPolicy(
+        @Body body: PopularSearchPolicyConfig,
+        @Header("Authorization") authorization: String? = null,
+    ): PopularSearchPolicyConfig
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/search/popularity-plan")
+    suspend fun planPopularitySearch(
+        @Body body: EnginePopularityPlanReq,
+        @Header("Authorization") authorization: String? = null,
+    ): PopularSearchPlan
+
+    @GET("api/v1/ledger")
+    suspend fun listLedger(
+        @QueryMap query: Map<String, String> = emptyMap(),
+        @Header("Authorization") authorization: String? = null,
+    ): List<DownloadLedgerEntry>
+
+    @Headers("Content-Type: application/json")
+    @POST("api/v1/ledger/{illustId}/{pageIndex}/handoff")
+    suspend fun handoffLedger(
+        @Path("illustId") illustId: Long,
+        @Path("pageIndex") pageIndex: Int,
+        @Body body: EngineLedgerHandoffReq,
+        @Header("Authorization") authorization: String? = null,
+    ): DownloadLedgerEntry
+
+    @GET("api/v1/consoles")
+    suspend fun listConsoles(
+        @Header("Authorization") authorization: String? = null,
+    ): List<ConsoleDriverEntry>
+
+    @Headers("Content-Type: application/json")
+    @PUT("api/v1/consoles")
+    suspend fun saveConsoles(
+        @Body body: List<ConsoleDriverEntry>,
+        @Header("Authorization") authorization: String? = null,
+    ): List<ConsoleDriverEntry>
 }

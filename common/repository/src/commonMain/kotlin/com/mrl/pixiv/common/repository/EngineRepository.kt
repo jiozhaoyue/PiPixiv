@@ -264,6 +264,61 @@ class EngineRepository(
         api.getVisionStatus(authorization = auth)
     }
 
+    suspend fun evaluateDomainRules(
+        body: com.mrl.pixiv.common.data.engine.EngineRuleEvalReq,
+    ): com.mrl.pixiv.common.data.engine.EngineRuleEvalResp = withApi { api, auth ->
+        api.evaluateRules(body = body, authorization = auth)
+    }
+
+    suspend fun getExposurePolicy(): com.mrl.pixiv.common.data.preference.ExposurePolicyConfig =
+        withApi { api, auth -> api.getExposurePolicy(authorization = auth) }
+
+    suspend fun updateExposurePolicy(
+        config: com.mrl.pixiv.common.data.preference.ExposurePolicyConfig,
+    ): com.mrl.pixiv.common.data.preference.ExposurePolicyConfig = withApi { api, auth ->
+        api.putExposurePolicy(body = config, authorization = auth)
+    }
+
+    suspend fun recordExposure(
+        body: com.mrl.pixiv.common.data.engine.EngineExposureRecordReq,
+    ): com.mrl.pixiv.common.data.engine.EngineExposureRecordResp = withApi { api, auth ->
+        api.recordExposure(body = body, authorization = auth)
+    }
+
+    suspend fun planPopularitySearch(
+        body: com.mrl.pixiv.common.data.engine.EnginePopularityPlanReq,
+    ): com.mrl.pixiv.common.data.preference.PopularSearchPlan = withApi { api, auth ->
+        api.planPopularitySearch(body = body, authorization = auth)
+    }
+
+    suspend fun listLedger(
+        activeEngine: String? = null,
+        status: String? = null,
+    ): List<com.mrl.pixiv.common.data.preference.DownloadLedgerEntry> = withApi { api, auth ->
+        val query = buildMap {
+            if (!activeEngine.isNullOrBlank()) put("active_engine", activeEngine)
+            if (!status.isNullOrBlank()) put("status", status)
+        }
+        api.listLedger(query = query, authorization = auth)
+    }
+
+    suspend fun handoffLedger(
+        illustId: Long,
+        pageIndex: Int,
+        body: com.mrl.pixiv.common.data.engine.EngineLedgerHandoffReq,
+    ): com.mrl.pixiv.common.data.preference.DownloadLedgerEntry = withApi { api, auth ->
+        api.handoffLedger(illustId = illustId, pageIndex = pageIndex, body = body, authorization = auth)
+    }
+
+    suspend fun listConsoles(): List<com.mrl.pixiv.common.data.preference.ConsoleDriverEntry> =
+        withApi { api, auth -> api.listConsoles(authorization = auth) }
+
+    suspend fun saveConsoles(
+        drivers: List<com.mrl.pixiv.common.data.preference.ConsoleDriverEntry>,
+    ): List<com.mrl.pixiv.common.data.preference.ConsoleDriverEntry> = withApi { api, auth ->
+        api.saveConsoles(body = drivers, authorization = auth)
+    }
+
     /** 返回引擎原生 FastAPI 交互式 Swagger UI 地址（局域网直连，零自写前端）。 */
     fun swaggerDocsUrl(): String = "${settingsProvider().normalizedBaseUrl()}/docs"
 

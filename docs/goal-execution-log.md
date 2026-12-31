@@ -1,8 +1,9 @@
 # PiPixiv × PixAll 全量实施进度台账
 
-- **状态**：IN_PROGRESS（2026-12-31T14:13：接续 `/goal` 执行；已确认 `PiPixiv-Portable-2.9.3.zip`（148,568,445 B）构建完成且 `unzip -t` 零错误、`git diff --check` 干净，准备提交推送 `PiPixiv` 基线并继续实施 Phase 2 剩余 v1.1 新契约代码与 Phase 3/4 可行项）
+- **状态**：PAUSED_AT_CONTEXT_LIMIT（2026-12-31T14:22：三仓 v1.1 契约代码均已验绿——`pixall-engine` `3e81fd2`、`pixall-vision` `541dea9` 已推且 `LOCAL == REMOTE`；`PiPixiv` `task-199` `:common:data:jvmTest :common:datasource-remote:compileKotlinJvm :common:repository:jvmTest -PcomposePreview=true` `BUILD SUCCESSFUL in 48s`，待提交推送 `origin/master`）
 - **启动时间**：2026-12-30T20:01+08:00
-- **最新更新时间**：2026-12-31T14:13+08:00
+- **最新更新时间**：2026-12-31T14:22+08:00
+- **当前子项**：提交推送 `PiPixiv` v1.1 契约改动后于 300k 上下文上限交接；后续待办见 §7。
 - **授权依据**：2026-12-31 三轮 `/grill-me` 定稿与 Phase 1 + Phase 2 连续执行批准
 - **权威规格**：[architecture-and-learning-spec.md](rfcs/architecture-and-learning-spec.md)（`Status: Accepted`，`product-roadmap.md` 已标 `Superseded`）
 
@@ -102,3 +103,24 @@
 - `pixall-vision`（`main` 无提交，`NO_COMMITS`）：完整 L0–L4 视觉推理与 `worker-gpu` 服务已验绿（`6 passed`、`ruff` 全绿）。
 - `agent-ssot`（`~/.local/share/chezmoi`）：已提交推送 `2aa4745a5b27eb1be3cd156f9957b9cd23b1d398`，`LOCAL == REMOTE`。
 - `cross-ops-repo`：此前已编辑 `hosts/cachyos-xt9060/jiozhaoyue.toml` 登记 `pixiv-ecosystem` 与两仓 `[[maintained_repos]]`（未提交，且该仓存在其他会话在途改动）。
+
+## 7. 2026-12-31 14:22 上下文上限交接快照
+
+### 7.1 三仓最新精确 SHA 与验证结果
+- **`pixall-engine`**（`origin/main`）：`3e81fd2a77c3e77bc22fae7a42b095d1a9ae1e56`（`LOCAL == REMOTE`；`ruff format --check` 101 文件通过、`ruff check` 通过、`check_openapi_sync.py` 零漂移、`pytest` **119 passed, 2 skipped**；含 9×3×9 `domain_rules.py`、三档热度 `popularity.py`、统一任务账本 `ledger.py` + `fetcher.py` HTTP `Range`/`206`、外置设置 `settings_store.py`、`0003_v11_contracts` Alembic 迁移、Issue `#12` 自动合目录与原子 XMP 写回、口味包 JSON Schema 校验、`server/app.py` 新端点）。
+- **`pixall-vision`**（`origin/main`）：`541dea94cc3188536f2809fe9ac6f52f76ec610a`（`LOCAL == REMOTE`；`ruff format --check` 16 文件通过、`ruff check` 通过、`pytest` **7 passed**；含 `domain_rules.py`、`schema.py` v1.1 扩展与 `exclude_none=True` 修复、`preference.py` 曝光负反馈权重、`server.py` `/api/v1/rules/evaluate`、`/api/v1/exposure/resolve`、`/api/v1/console-drivers`）。
+- **`PiPixiv`**（`origin/master`）：基线 `6ba97ced9c71e8311b1bfa4d7693393b80ddd55b`（便携包 `PiPixiv-Portable-2.9.3.zip` 148,568,445 B 已验 `portable.marker` 与 `unzip -t`）；v1.1 契约改动已通过 `task-199` `./gradlew :common:data:jvmTest :common:datasource-remote:compileKotlinJvm :common:repository:jvmTest -PcomposePreview=true --no-daemon`（`BUILD SUCCESSFUL in 48s`，119 actionable tasks，81 executed），准备本轮提交推送。
+
+### 7.2 已核清事实与未完成项
+- **Issue `#2`**（`[Feature][P0]` 卡片右键/长按一键屏蔽画师与标签并双向同步引擎规则）：`EngineSettings.syncMuteRules` 开关已在 `EngineConnectionSection.kt:110` 与 `EngineSettingViewModel.kt` 落地，卡片菜单精确挂点位于 `common/ui/src/commonMain/kotlin/com/mrl/pixiv/common/compose/ui/illust/IllustItem.kt`，待接通菜单项与 `BlockingRepositoryV2` ↔ `EngineRepository.createRule`。
+- **Issue `#12`**（`[Feature][P1]` 画师改名按 `creator_id` 自动合目录与 XMP 元数据写回）：引擎侧已在 `pixall-engine` `3e81fd2` 落地（`sidecar.py` + `worker.py` + `defaults.toml` `[library]`）。
+- **CMP `wasmJs` 现状**：`build-logic/src/main/kotlin/pixiv.multiplatform.gradle.kts` 仅声明 `android`/`iosArm64`/`iosSimulatorArm64`/`jvm`，全仓零 `wasmJs` 目标；迁移须逐模块补 `wasmJs()` 并抽离 `mmkv-kotlin`、`OkHttp`/`Conscrypt`、`pipixiv-onnxruntime`、`nucleus-webview`。
+- **`pixall-vision probe` 实测（Linux x86_64 / Python 3.12.16）**：`rocm_cli_present=true`、`vulkan_cli_present=true`、`onnxruntime_available=false`、`pillow_available=false`、`sqlite_vec_available=false`、`llama_cpp_present=false`，推荐 `MIGraphXExecutionProvider (rocm detected, install onnxruntime-rocm)`。
+- **`.trellis/` 现状**：`pixall-engine=YES`、`PiPixiv=NO`、`pixall-vision=NO`。
+- **环境/白名单缺口**：`cross-ops-repo` 路径未登记待另行提交 `hosts/cachyos-xt9060/jiozhaoyue.toml`；本机缺失 Android SDK；`pixall-engine` `psycopg`/`pymysql` 2 项测试跳过；真机 GPU/模型权重基准未跑。
+
+### 7.3 下会话接手顺序
+1. 推进 Issue `#2`：`BlockingRepositoryV2` 监听 `EngineSettings.syncMuteRules` 双向同步 `/api/v1/rules`，并在 `IllustItem.kt` 补充屏蔽画师/标签快捷入口（同步 13 语 + `check_localizations.py`）。
+2. 在 `EngineSettingScreen` / `AiCuratedFeedScreen` 消费 v1.1 曝光策略、三档热度提示、任务账本热切与外部控制台驱动配置 UI（13 语 + 离线预览审核）。
+3. 推进 CMP `wasmJs` 试点模块（`:common:data` / `:common:core` 先行）与 `.trellis/` 初始化。
+4. 补跑真机 GPU / 模型权重基准（安装 `onnxruntime-rocm`/`pillow`/`sqlite-vec`）及 Android SDK/CI 出包验证。

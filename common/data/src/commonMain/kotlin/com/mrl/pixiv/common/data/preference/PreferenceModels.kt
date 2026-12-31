@@ -53,6 +53,7 @@ data class FeedbackEvent(
     val postId: String,
     val page: Int = 0,
     val action: String,
+    val domain: RuleDomain? = null,
     val weight: Double = 1.0,
     val tags: List<String> = emptyList(),
     @SerialName("creator_id")
@@ -108,6 +109,12 @@ data class Sm2CardState(
 /** 机械过滤规则快照（随口味包导入导出）。 */
 @Serializable
 data class TastePackRuleItem(
+    val domain: RuleDomain? = null,
+    @SerialName("list_kind")
+    val listKind: RuleListKind? = null,
+    @SerialName("entity_type")
+    val entityType: RuleEntityType? = null,
+    val priority: String? = null,
     val mode: String = "black",
     @SerialName("rule_type")
     val ruleType: String,
@@ -145,6 +152,14 @@ data class TastePackData(
     val tombstones: List<TombstoneEntry> = emptyList(),
     @SerialName("sm2_states")
     val sm2States: List<Sm2CardState> = emptyList(),
+    @SerialName("exposure_policy")
+    val exposurePolicy: ExposurePolicyConfig? = null,
+    @SerialName("search_popularity_policy")
+    val searchPopularityPolicy: PopularSearchPolicyConfig? = null,
+    @SerialName("download_ledger")
+    val downloadLedger: List<DownloadLedgerEntry> = emptyList(),
+    @SerialName("console_drivers")
+    val consoleDrivers: List<ConsoleDriverEntry> = emptyList(),
 )
 
 /** 本地视觉爬虫缩略图候选蓄水池条目。 */

@@ -1,11 +1,15 @@
 package com.mrl.pixiv.common.repository.preference
 
 import com.mrl.pixiv.common.data.preference.CalibrationPair
+import com.mrl.pixiv.common.data.preference.ConsoleDriverEntry
+import com.mrl.pixiv.common.data.preference.ExposurePolicyConfig
 import com.mrl.pixiv.common.data.preference.FeedbackEvent
 import com.mrl.pixiv.common.data.preference.LearnedPreferenceModel
+import com.mrl.pixiv.common.data.preference.PopularSearchPolicyConfig
 import com.mrl.pixiv.common.data.preference.PreferenceChannel
 import com.mrl.pixiv.common.data.preference.ReasonChip
 import com.mrl.pixiv.common.data.preference.ReservoirItem
+import com.mrl.pixiv.common.data.preference.RuleDomain
 import com.mrl.pixiv.common.data.preference.ScoredFeedItem
 import com.mrl.pixiv.common.data.preference.SessionExploreMode
 import com.mrl.pixiv.common.data.preference.Sm2CardState
@@ -48,6 +52,9 @@ class LocalPreferenceEngine(
     private val sm2Map = linkedMapOf<String, Sm2CardState>()
     private val outboxIds = linkedSetOf<String>()
     private val reservoirMap = linkedMapOf<String, ReservoirItem>()
+    private var exposurePolicyConfig = ExposurePolicyConfig()
+    private var popularityPolicyConfig = PopularSearchPolicyConfig()
+    private var consoleDriverEntries = ConsoleDriverEntry.defaultSeeds()
 
     private val mutableRevision = MutableStateFlow(0L)
     val revision: StateFlow<Long> = mutableRevision.asStateFlow()
@@ -129,6 +136,48 @@ class LocalPreferenceEngine(
 
     fun listReservoir(includeTombstoned: Boolean = false): List<ReservoirItem> = synchronized(lock) {
         reservoirMap.values.filter { includeTombstoned || !tombstonesMap.containsKey(it.postId) }
+    }
+
+    fun getExposurePolicy(): ExposurePolicyConfig = synchronized(lock) { exposurePolicyConfig }
+
+    fun updateExposurePolicy(config: ExposurePolicyConfig) = synchronized(lock) {
+        exposurePolicyConfig = config
+        persistAndNotifyLocked()
+    }
+
+    fun getPopularityPolicy(): PopularSearchPolicyConfig = synchronized(lock) { popularityPolicyConfig }
+
+    fun updatePopularityPolicy(config: PopularSearchPolicyConfig) = synchronized(lock) {
+        popularityPolicyConfig = config
+        persistAndNotifyLocked()
+    }
+
+    fun getConsoleDrivers(): List<ConsoleDriverEntry> = synchronized(lock) { consoleDriverEntries.toList() }
+
+    fun updateConsoleDrivers(drivers: List<ConsoleDriverEntry>) = synchronized(lock) {
+        consoleDriverEntries = drivers.toList()
+        persistAndNotifyLocked()
+    }
+
+    /** 按可见配置处置未打标曝光条目；默认 `IGNORE_UNRECORDED` 或命中豁免动作时不写账。 */
+    fun recordExposureIfEnabled(
+        postId: String,
+        domain: RuleDomain = RuleDomain.HOME_RECOMMEND,
+        completedActions: Collection<String> = emptyList(),
+        channelId: String = "default",
+        tags: List<String> = emptyList(),
+        creatorId: String = "",
+    ): FeedbackEvent? {
+        val policy = getExposurePolicy()
+        val action = policy.resolveUnmarkedAction(domain, completedActions) ?: return null
+        return recordFeedback(
+            postId = postId,
+            action = action,
+            channelId = channelId,
+            tags = tags,
+            creatorId = creatorId,
+            note = "unmarked_exposure:${domain.name}",
+        )
     }
 
     /** 记录显式或隐式反馈事件并入离线 `sync_outbox`，返回已生成的幂等 `FeedbackEvent`。 */
@@ -391,8 +440,22 @@ class LocalPreferenceEngine(
         ensureDefaultChannelLocked()
         val channel = channelsMap[channelId] ?: PreferenceChannel.defaultPreset()
         val model = modelsMap[channelId]
+        val undoneIds = buildSet {
+            for (ev in eventsMap.values) {
+                if (ev.undone) add(ev.eventId)
+                if (ev.action == "undo" && ev.targetEventId.isNotEmpty()) add(ev.targetEventId)
+            }
+        }
+        val hiddenIds = eventsMap.values
+            .filter {
+                it.channelId == channelId &&
+                    it.action == "permanent_hide" &&
+                    it.eventId !in undoneIds &&
+                    !it.undone
+            }
+            .mapTo(mutableSetOf()) { it.postId }
         val pool = (candidatesOverride ?: reservoirMap.values.toList())
-            .filterNot { tombstonesMap.containsKey(it.postId) }
+            .filterNot { tombstonesMap.containsKey(it.postId) || it.postId in hiddenIds }
             .filter { item ->
                 val low = item.tags.map(String::lowercase).toSet()
                 val incOk = channel.includeTags.isEmpty() || channel.includeTags.any { it.lowercase() in low }
@@ -489,6 +552,9 @@ class LocalPreferenceEngine(
         rules = emptyList(),
         tombstones = tombstonesMap.values.toList(),
         sm2States = sm2Map.values.toList(),
+        exposurePolicy = exposurePolicyConfig,
+        searchPopularityPolicy = popularityPolicyConfig,
+        consoleDrivers = consoleDriverEntries.toList(),
     )
 
     private fun applyTastePackLocked(pack: TastePackData, replaceOutbox: Boolean) {
@@ -499,6 +565,9 @@ class LocalPreferenceEngine(
         }
         pack.tombstones.forEach { tombstonesMap[it.postId] = it }
         pack.sm2States.forEach { sm2Map["${it.channelId}::${it.postId}"] = it }
+        pack.exposurePolicy?.let { exposurePolicyConfig = it }
+        pack.searchPopularityPolicy?.let { popularityPolicyConfig = it }
+        if (pack.consoleDrivers.isNotEmpty()) consoleDriverEntries = pack.consoleDrivers.toList()
         if (replaceOutbox) outboxIds.clear()
         ensureDefaultChannelLocked()
     }
@@ -616,7 +685,10 @@ class LocalPreferenceEngine(
             "page_flip" to (1.0 to 0.25),
             "dwell" to (1.0 to 0.15),
             "skip" to (0.0 to 0.25),
+            "weak_dislike" to (0.0 to 0.35),
+            "implicit_dislike" to (0.0 to 0.9),
             "dislike" to (0.0 to 1.0),
+            "permanent_hide" to (0.0 to 2.0),
             "tombstone" to (0.0 to 1.6),
             "block_creator" to (0.0 to 1.8),
             "block_tag" to (0.0 to 1.4),

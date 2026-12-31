@@ -348,3 +348,81 @@ data class EngineVisionStatusResp(
     @SerialName("vector_backends")
     val vectorBackends: Map<String, Boolean> = emptyMap(),
 )
+
+@Serializable
+data class EngineRuleEvalReq(
+    val domain: String = "HOME_RECOMMEND",
+    @SerialName("post_id")
+    val postId: String,
+    @SerialName("creator_id")
+    val creatorId: String = "",
+    val title: String = "",
+    val tags: List<String> = emptyList(),
+    val caption: String = "",
+    @SerialName("series_id")
+    val seriesId: String? = null,
+    @SerialName("is_ai")
+    val isAi: Boolean = false,
+    @SerialName("is_r18")
+    val isR18: Boolean = false,
+    val rating: String? = null,
+    @SerialName("context_account_id")
+    val contextAccountId: String? = null,
+    @SerialName("context_target")
+    val contextTarget: String? = null,
+)
+
+@Serializable
+data class EngineRuleEvalResp(
+    val vetoed: Boolean = false,
+    val reason: String = "",
+    val domain: String = "HOME_RECOMMEND",
+)
+
+@Serializable
+data class EngineExposureRecordReq(
+    @SerialName("post_id")
+    val postId: String,
+    @SerialName("channel_id")
+    val channelId: String = "default",
+    val domain: String = "HOME_RECOMMEND",
+    @SerialName("completed_actions")
+    val completedActions: List<String> = emptyList(),
+    val tags: List<String> = emptyList(),
+    @SerialName("creator_id")
+    val creatorId: String = "",
+    @SerialName("event_id")
+    val eventId: String? = null,
+)
+
+@Serializable
+data class EngineExposureRecordResp(
+    val recorded: Boolean = false,
+    val action: String? = null,
+    @SerialName("event_id")
+    val eventId: String? = null,
+)
+
+@Serializable
+data class EnginePopularityPlanReq(
+    val word: String,
+    @SerialName("expand_deep")
+    val expandDeep: Boolean = true,
+    val policy: com.mrl.pixiv.common.data.preference.PopularSearchPolicyConfig? = null,
+)
+
+@Serializable
+data class EngineLedgerHandoffReq(
+    @SerialName("target_engine")
+    val targetEngine: String,
+    @SerialName("flushed_byte_offset")
+    val flushedByteOffset: Long? = null,
+    @SerialName("total_bytes")
+    val totalBytes: Long? = null,
+    @SerialName("temp_path")
+    val tempPath: String? = null,
+    @SerialName("crawler_cursor")
+    val crawlerCursor: String? = null,
+    @SerialName("expected_token")
+    val expectedToken: Long? = null,
+)

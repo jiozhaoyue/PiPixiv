@@ -1,12 +1,20 @@
 package com.mrl.pixiv.common.repository.preference
 
+import com.mrl.pixiv.common.data.preference.DownloadLedgerEntry
+import com.mrl.pixiv.common.data.preference.ExposurePolicyConfig
 import com.mrl.pixiv.common.data.preference.ReservoirItem
+import com.mrl.pixiv.common.data.preference.RuleDomain
 import com.mrl.pixiv.common.data.preference.SessionExploreMode
+import com.mrl.pixiv.common.data.preference.UnmarkedExposurePolicy
+import com.mrl.pixiv.common.repository.crawler.DownloadLedgerCoordinator
 import com.mrl.pixiv.common.repository.crawler.LocalCrawlerRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LocalPreferenceAndCrawlerTest {
@@ -86,5 +94,52 @@ class LocalPreferenceAndCrawlerTest {
             },
         )
         assertEquals(setOf("20", "19"), sliced.map { it.postId }.toSet())
+    }
+
+    @Test
+    fun ledgerHandoffEnforcesMonotonicTokenAndExposurePolicyHidesUndoably() {
+        val ledger = DownloadLedgerCoordinator()
+        val s1 = ledger.upsert(
+            illustId = 555L,
+            pageIndex = 0,
+            activeEngine = DownloadLedgerEntry.ENGINE_NATIVE,
+            status = DownloadLedgerEntry.STATUS_RUNNING,
+            byteOffset = 1024L,
+            totalBytes = 4096L,
+            crawlerCursor = "cursor-1",
+        )
+        assertEquals(1L, s1.attemptToken)
+        val s2 = ledger.handoff(
+            illustId = 555L,
+            pageIndex = 0,
+            targetEngine = DownloadLedgerEntry.ENGINE_REMOTE,
+            flushedByteOffset = 2048L,
+            expectedToken = 1L,
+        )
+        assertEquals(2L, s2.attemptToken)
+        assertEquals(DownloadLedgerEntry.ENGINE_REMOTE, s2.activeEngine)
+        assertEquals(DownloadLedgerEntry.STATUS_PAUSED, s2.status)
+        assertEquals(2048L, s2.byteOffset)
+        assertFalse(ledger.updateProgressForToken(555L, 0, attemptToken = 1L, byteOffset = 3000L))
+        assertFailsWith<IllegalStateException> {
+            ledger.handoff(555L, 0, DownloadLedgerEntry.ENGINE_LOCAL_CRAWLER, expectedToken = 1L)
+        }
+        assertTrue(ledger.updateProgressForToken(555L, 0, attemptToken = 2L, byteOffset = 3072L))
+
+        val pref = LocalPreferenceEngine()
+        pref.upsertReservoir(listOf(ReservoirItem(postId = "h1", tags = listOf("sky"))))
+        assertNull(pref.recordExposureIfEnabled("h1", RuleDomain.HOME_RECOMMEND))
+        pref.updateExposurePolicy(
+            ExposurePolicyConfig(
+                unmarkedAction = UnmarkedExposurePolicy.PERMANENT_HIDE,
+                exemptActions = listOf("bookmark"),
+                domains = listOf(RuleDomain.HOME_RECOMMEND),
+            ),
+        )
+        assertNull(pref.recordExposureIfEnabled("h1", RuleDomain.HOME_RECOMMEND, listOf("bookmark")))
+        val hideEv = assertNotNull(pref.recordExposureIfEnabled("h1", RuleDomain.HOME_RECOMMEND))
+        assertTrue(pref.buildCuratedFeed("default").none { it.postId == "h1" })
+        pref.undoEvent(hideEv.eventId)
+        assertTrue(pref.buildCuratedFeed("default").any { it.postId == "h1" })
     }
 }
